@@ -1,0 +1,10 @@
+{
+  "name": "frostline",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Frostline 설원 기지 — 브라우저 3D 멀티플레이 FPS",
+  "main": "server.js",
+  "scripts": { "start": "node server.js" },
+  "engines": { "node": ">=18" },
+  "dependencies": { "ws": "^8.23.3" }
+}
