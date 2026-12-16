@@ -1,5 +1,7 @@
 # Frostline 설원 기지
 
+[![Deploy to Render](https://render.com/images/deploy-to-render-button.svg)](https://render.com/deploy?repo=https://github.com/jhkn0213-cmd/frostline)
+
 링크만 열면 바로 친구와 함께 하는 브라우저 3D 팀 데스매치 FPS예요. 레드 대 블루로 싸우고, 빈자리는 AI 봇이 채워요.
 
 - **모드:** 팀 데스매치. 40킬을 먼저 하거나 8분이 지났을 때 앞선 팀이 이겨요. 채널은 3개예요.
