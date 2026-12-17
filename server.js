@@ -13,7 +13,7 @@ const PUB = path.join(__dirname, 'public');
 const MAX_PLAYERS = 64;          // connections, lobby included
 const MAX_PRESENCE = 6000;       // bytes of JSON per player
 const TICK_MS = 33;              // 30 broadcasts a second
-const URGENT = new Set(['F', 'H', 'K', 'G']); // shots, hits, kills, grenades go out at once
+const URGENT = new Set(['F', 'H', 'K', 'G', 'X']); // shots, hits, kills, grenades and rockets go out at once
 const MIME = { '.html': 'text/html; charset=utf-8', '.js': 'application/javascript; charset=utf-8', '.css': 'text/css', '.png': 'image/png', '.jpg': 'image/jpeg', '.svg': 'image/svg+xml', '.ico': 'image/x-icon', '.json': 'application/json', '.txt': 'text/plain' };
 
 // ---------- static files ----------

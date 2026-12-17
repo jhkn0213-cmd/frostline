@@ -317,7 +317,7 @@ body.touch #chat{bottom:84px}
 
 <div id="help" class="screen fade"><div class="dlg pan stag">
   <h2>조작법</h2>
-  <div class="keys"><b>WASD</b><span>이동</span><b>마우스</b><span>조준 · 좌클릭 사격</span><b>우클릭</b><span>정조준 / 저격 스코프</span><b>R</b><span>재장전</span><b>1 2 · Q · 휠</b><span>주무기 / 보조무기 바꾸기</span><b>B</b><span>무기 선택 (총 29종 · 부활 직후엔 바로 적용)</span><b>V</b><span>칼 (등 뒤에서 찌르면 한 방)</span><b>G</b><span>수류탄 (목숨당 2개)</span><b>Space</b><span>점프</span><b>Shift</b><span>달리기</span><b>C / Ctrl</b><span>앉기</span><b>Tab</b><span>점수판</span><b>Enter</b><span>채팅</span><b>Esc</b><span>메뉴</span></div>
+  <div class="keys"><b>WASD</b><span>이동</span><b>마우스</b><span>조준 · 좌클릭 사격</span><b>우클릭</b><span>정조준 / 저격 스코프</span><b>R</b><span>재장전</span><b>1 2 · Q · 휠</b><span>주무기 / 보조무기 바꾸기</span><b>B</b><span>무기 선택 (29종 + 바주카 · 부활 직후엔 바로 적용)</span><b>V</b><span>칼 (등 뒤에서 찌르면 한 방)</span><b>G</b><span>수류탄 (누르고 있으면 날아갈 길이 보이고, 놓으면 던져요 · 목숨당 2개)</span><b>Space</b><span>점프</span><b>Shift</b><span>달리기</span><b>C / Ctrl</b><span>앉기</span><b>Tab</b><span>점수판</span><b>Enter</b><span>채팅</span><b>Esc</b><span>메뉴</span></div>
   <div class="note">휴대폰에서는 왼쪽 스틱으로 이동하고 오른쪽 화면을 끌어 조준해요. 머리를 맞히면 피해가 크게 들어갑니다. 팀 데스매치는 먼저 40킬을 하거나 8분이 지났을 때 앞선 팀이, 개인전은 먼저 25킬을 한 사람이 이기고, 경기가 끝나면 다음 맵과 모드를 투표로 정해요.</div>
   <button class="big" id="helpok">닫기</button>
 </div></div>
@@ -430,6 +430,10 @@ const AU = {
       N(t, 0.26, lerp(2000, 800, far), 0.6, 'lowpass', 0.82, d);
       O(t, 0.13, 130, 42, 'sine', 0.72, d);
       N(t + 0.01, 0.4, 600, 0.6, 'lowpass', 0.16, d, 0.03);
+    } else if (kind === 9) { // rocket launch: a thump and a rushing whoosh
+      N(t, 0.4, lerp(900, 420, far), 0.6, 'lowpass', 1.0, d);
+      O(t, 0.28, 95, 32, 'sine', 0.9, d);
+      N(t + 0.03, 0.9, 1500, 0.7, 'bandpass', 0.4, d, 0.12);
     } else if (kind === 6) { // dmr / revolver
       N(t, 0.32, lerp(2300, 900, far), 0.8, 'bandpass', 0.85, d);
       O(t, 0.18, 145, 40, 'sine', 0.8, d);
@@ -1288,6 +1292,7 @@ const WEAPONS = [
   { id: 28, slot: 's', cls: '권총', name: 'B-93 TRIGGER', kr: 'B-93 점사 권총', mag: 18, rate: 0.05, auto: false, burst: 3, burstCd: 0.32, dmg: 23, hs: 2.0, spread: 0.016, adsSpread: 0.005, moveSpread: 0.025, kick: 0.018, kickX: 0.009, reload: 1.6, fov: 62, range: 60, sound: 2, snd: 1.1, swap: 0.3, falloff: 0.6, mv: 1.06, ads: 0.12, tp: [0.55, 0.85], br: 15, fm: '3점사', bw: 0, desc: '한 번 당기면 3발씩 나가는 점사 권총' },
   { id: 29, slot: 's', cls: '소드오프', name: 'SO-2 SAWED-OFF', kr: 'SO-2 소드오프', mag: 2, rate: 0.15, auto: false, dmg: 11, pellets: 8, hs: 1.4, spread: 0.12, adsSpread: 0.1, moveSpread: 0.01, kick: 0.065, kickX: 0.016, reload: 1.9, fov: 64, range: 18, sound: 3, snd: 1.12, swap: 0.32, falloff: 0.95, mv: 1.04, ads: 0.12, tp: [0.65, 1.05], br: 5, fm: '중절식', bw: 0, flash: 0.28, desc: '총신을 자른 2연발 산탄총, 코앞의 적에게만 쓰세요' },
   { id: 30, slot: 's', cls: '권총', name: 'M-45 OFFICER', kr: 'M-45 권총', mag: 8, rate: 0.19, auto: false, dmg: 34, hs: 2.2, spread: 0.013, adsSpread: 0.003, moveSpread: 0.025, kick: 0.035, kickX: 0.009, reload: 1.5, fov: 62, range: 75, sound: 2, snd: 0.85, swap: 0.3, falloff: 0.5, mv: 1.05, ads: 0.12, tp: [0.48, 0.8], br: 18, fm: '반자동', bw: 0, desc: '탄은 적지만 한 발이 센 .45 권총' },
+  { id: 31, slot: 's', cls: '발사기', name: 'RK-3 BAZOOKA', kr: 'RK-3 바주카', mag: 1, reserve: 2, rate: 0.6, auto: false, rocket: true, dmg: 170, hs: 1, spread: 0.012, adsSpread: 0.002, moveSpread: 0.03, kick: 0.09, kickX: 0.012, reload: 2.6, fov: 50, range: 160, sound: 9, snd: 1, swap: 0.75, falloff: 0, mv: 0.88, ads: 0.28, tp: [1.5, 1.7], br: 25, fm: '로켓', bw: 0, flash: 0.45, hipX: 0.12, hipY: -0.2, desc: '맞은 자리에서 터지는 로켓을 쏴요. 한 번 태어날 때 3발까지' },
 ];
 // the first nine guns: firing mode, how often bots pick them, a line for the loadout screen
 Object.entries({
@@ -1303,7 +1308,7 @@ Object.entries({
   9: { bw: 0 }, 10: { bw: 0 },
 }).forEach(([id, o]) => Object.assign(WEAPONS[id], o));
 const PRIMARY = WEAPONS.filter(w => w.slot === 'p').map(w => w.id), SECONDARY = WEAPONS.filter(w => w.slot === 's').map(w => w.id);
-const VM = { root: null, guns: [], flash: null, muzzle: [], stock: [], pump: [] };
+const VM = { load: [], root: null, guns: [], flash: null, muzzle: [], stock: [], pump: [] };
 function buildViewmodels() {
   const root = VM.root = new THREE.Group(); R.vmScene.add(root);
   const V = (x, y, z) => new THREE.Vector3(x, y, z);
@@ -1633,6 +1638,15 @@ const GUN_PARTS = {
     k.b(0.046, 0.032, 0.1, 0, -0.012, -0.1, 'wood'); k.b(0.04, 0.12, 0.06, 0, -0.065, 0.09, 'wood', -0.5); k.b(0.008, 0.008, 0.05, 0, -0.04, 0.05);
     k.s(0.004, 0, 0.031, -0.27, 'steel'); k.sight = 0.033; k.muzzle = [0, 0.012, -0.29]; hand(k, [-0.005, -0.045, -0.1], [0.02, -0.085, 0.1]);
   },
+  31: k => { // RK-3 bazooka: long olive tube on the right shoulder, frame sight on its left, rocket head shows when loaded
+    const X = 0.085; k.c(0.055, 0.395, X, 0, -0.3975, 'olive'); k.c(0.055, 0.555, X, 0, 0.0775, 'olive', 'stock'); k.c(0.066, 0.06, X, 0, -0.57); k.c(0.072, 0.09, X, 0, 0.32, 'gun', 'stock'); k.c(0.058, 0.04, X, 0, -0.1, 'gun', 'stock');
+    k.c(0.04, 0.1, X, 0, -0.64, 'gun2', 'load'); k.s(0.04, X, 0, -0.69, 'gun2', 'load');
+    k.b(0.036, 0.1, 0.045, X, -0.09, 0.02, 'poly', -0.25); k.b(0.03, 0.085, 0.035, X, -0.085, -0.26, 'poly'); k.b(0.07, 0.03, 0.14, X, -0.065, 0.19, 'poly', 0, 'stock');
+    k.b(0.07, 0.012, 0.014, 0.045, 0.058, -0.3, 'gun'); k.b(0.008, 0.04, 0.012, 0.012, 0.06, -0.3, 'gun');
+    for (const [w, h, x, y] of [[0.07, 0.005, 0, 0.135], [0.07, 0.005, 0, 0.065], [0.005, 0.07, -0.0325, 0.1], [0.005, 0.07, 0.0325, 0.1]]) k.b(w, h, 0.005, x, y, -0.3, 'gun');
+    k.b(0.004, 0.034, 0.004, 0, 0.083, -0.3, 'gun'); k.sight = 0.1;
+    k.muzzle = [X, 0, -0.62]; hand(k, [X - 0.012, -0.1, -0.26], [X + 0.012, -0.11, 0.02]);
+  },
   30: k => { // M-45: slim gray pistol, wood grips, hammer
     k.b(0.032, 0.038, 0.2, 0, 0.02, -0.055, 'gun2'); k.b(0.03, 0.028, 0.15, 0, -0.011, -0.045, 'gun2'); k.b(0.032, 0.11, 0.05, 0, -0.07, 0.03, 'wood', -0.25);
     k.b(0.01, 0.016, 0.012, 0, 0.03, 0.052, 'gun', -0.5); k.b(0.026, 0.014, 0.016, 0, 0, 0.06, 'gun2'); gPistolSights(k, -0.145, 0.035, 0.039);
@@ -1672,6 +1686,7 @@ function buildPartGun(id, arms) {
     me.position.set(p.x, p.y, p.z);
     if (p.tag === 'cyc') { me.position.sub(cyc.position); cyc.add(me); } else g.add(me);
     if (p.tag === 'stock') VM.stock.push(me);
+    if (p.tag === 'load') (VM.load[id] = VM.load[id] || []).push(me);
   }
   if (cyc) VM.pump[id] = cyc;
   arms(g, new THREE.Vector3(...k.lh), new THREE.Vector3(...k.rh));
@@ -1682,9 +1697,9 @@ function buildPartGun(id, arms) {
 // ===== local player: input, movement, weapons, damage =====
 const G = {
   mode: 'lobby', t: 0, ents: new Map(), myId: '.', leader: true, room: null, online: false,
-  match: { m: 0, t: 480, s: [0, 0], ph: 0, end: 0 }, seq: 0, ev: { F: [], H: [], K: [], C: [], G: [] },
+  match: { m: 0, t: 480, s: [0, 0], ph: 0, end: 0 }, seq: 0, ev: { F: [], H: [], K: [], C: [], G: [], X: [] },
   me: { name: S.name, team: 0, x: -44, y: 0, z: 0, vx: 0, vz: 0, vy: 0, r: 0.35, h: 1.75, ground: false, crouch: false, yaw: -Math.PI / 2, pitch: 0,
-    hp: 100, ap: 100, alive: false, life: 0, k: 0, d: 0, w: 0, slot: 0, load: [0, 2], ammo: WEAPONS.map(w => w.mag), spawnT: -99, fireT: 0, reloadT: 0, swapT: 0, ads: 0, bloom: 0, recoil: 0,
+    hp: 100, ap: 100, alive: false, life: 0, k: 0, d: 0, w: 0, slot: 0, load: [0, 2], ammo: WEAPONS.map(w => w.mag), res: WEAPONS.map(w => w.reserve ?? -1), spawnT: -99, fireT: 0, reloadT: 0, swapT: 0, ads: 0, bloom: 0, recoil: 0,
     prot: 0, deadT: 0, bob: 0, stepT: 0, killer: '', lastDmg: 0, streak: 0, lastKillT: -99, join: Date.now() },
 };
 const IN = { keys: {}, fire: false, aim: false, mx: 0, my: 0, locked: false, tx: 0, ty: 0, touchAim: false, jump: false };
@@ -1701,14 +1716,14 @@ function bindInput() {
     if (e.code === 'Tab') { e.preventDefault(); showSB(true); }
     if (e.code === 'KeyR') startReload();
     if (e.code === 'KeyV' || e.code === 'KeyF') doMelee();
-    if (e.code === 'KeyG') throwNade();
+    if (e.code === 'KeyG' && !e.repeat) startNade();
     if (e.code === 'Digit1') switchSlot(0); if (e.code === 'Digit2') switchSlot(1); if (e.code === 'KeyB') openLoadout();
     if (e.code === 'KeyQ') switchSlot(1 - G.me.slot);
     if (e.code === 'Enter') { e.preventDefault(); openChat(); }
     if (e.code === 'Space') e.preventDefault();
   });
-  addEventListener('keyup', e => { IN.keys[e.code] = false; if (e.code === 'Tab') showSB(false); });
-  addEventListener('blur', () => { IN.keys = {}; IN.fire = false; IN.aim = false; showSB(false); });
+  addEventListener('keyup', e => { IN.keys[e.code] = false; if (e.code === 'Tab') showSB(false); if (e.code === 'KeyG') endNade(); });
+  addEventListener('blur', () => { IN.keys = {}; IN.fire = false; IN.aim = false; showSB(false); cancelNade(); });
   const cv = $('cv');
   cv.addEventListener('mousedown', e => {
     if (G.mode !== 'play' || isTouch) return;
@@ -1757,7 +1772,7 @@ function bindTouch() {
   hold('tAim', () => { IN.touchAim = !IN.touchAim; IN.aim = IN.touchAim; $('tAim').classList.toggle('sel', IN.aim); });
   hold('tJump', () => IN.jump = true, () => IN.jump = false);
   hold('tCrouch', () => IN.keys.KeyC = !IN.keys.KeyC);
-  hold('tReload', startReload); hold('tKnife', doMelee); hold('tNade', throwNade); hold('tSwap', () => switchSlot(1 - G.me.slot));
+  hold('tReload', startReload); hold('tKnife', doMelee); hold('tNade', startNade, endNade); hold('tSwap', () => switchSlot(1 - G.me.slot));
   hold('tMenu', () => showMenu(true)); hold('tSb', () => showSB(true), () => showSB(false)); hold('tChat', openChat);
 }
 
@@ -1778,8 +1793,8 @@ function applyTeamLook() { const t = isFFA() ? 2 : G.me.team; tintViewArms(t); $
 function respawnMe(at) {
   const m = G.me, s = at || pickSpawn(m.team, G.myId);
   Object.assign(m, { x: s[0] + rnd(-0.6, 0.6), y: 0.01, z: s[1] + rnd(-0.6, 0.6), vx: 0, vy: 0, vz: 0, hp: 100, ap: 100, alive: true, crouch: false, h: 1.75,
-    yaw: isFFA() ? Math.atan2(s[0], s[1]) : m.team ? Math.PI / 2 : -Math.PI / 2, pitch: 0, ammo: WEAPONS.map(w => w.mag), reloadT: 0, swapT: 0.3, fireT: 0, prot: 1.6, bloom: 0, recoil: 0, ads: 0, streak: 0,
-    nades: 2, meleeT: 0, meleeAt: 0, nadeT: 0, throwAt: 0, burstN: 0 });
+    yaw: isFFA() ? Math.atan2(s[0], s[1]) : m.team ? Math.PI / 2 : -Math.PI / 2, pitch: 0, ammo: WEAPONS.map(w => w.mag), res: WEAPONS.map(w => w.reserve ?? -1), reloadT: 0, swapT: 0.3, fireT: 0, prot: 1.6, bloom: 0, recoil: 0, ads: 0, streak: 0,
+    nades: 2, meleeT: 0, meleeAt: 0, nadeT: 0, nadeHold: false, nadeRel: false, holdT: 0, burstN: 0 });
   applyTeamLook();
   m.life++; m.spawnT = G.t; m.load = validLoad(); m.slot = 0; m.w = m.load[0];
   setDeath(false); hudVitals(); hudAmmo();
@@ -1788,16 +1803,17 @@ function respawnMe(at) {
 function validLoad() { return [PRIMARY.includes(S.prim) ? S.prim : 0, SECONDARY.includes(S.sec) ? S.sec : 2]; }
 function switchSlot(sl) {
   const m = G.me; if (!m.alive || sl === m.slot) return;
-  m.slot = sl; m.w = m.load[sl]; m.reloadT = 0; m.burstN = 0; m.swapT = WEAPONS[m.w].swap; m.ads = Math.min(m.ads, 0.2); AU.click(0.8); hudAmmo();
+  cancelNade(); m.slot = sl; m.w = m.load[sl]; m.reloadT = 0; m.burstN = 0; m.swapT = WEAPONS[m.w].swap; m.ads = Math.min(m.ads, 0.2); AU.click(0.8); hudAmmo();
 }
 function switchW(i) { const sl = G.me.load.indexOf(i); if (sl >= 0) switchSlot(sl); }
 function applyLoadout() { // a new pick in game: right after spawning it applies at once, otherwise on the next spawn
   const m = G.me; if (G.mode !== 'play') return;
-  if (m.alive && G.t - m.spawnT < 6) { m.load = validLoad(); m.w = m.load[m.slot]; m.ammo = WEAPONS.map(w => w.mag); m.reloadT = 0; m.swapT = 0.3; hudAmmo(); hudMsg('무기를 바꿨어요'); }
+  if (m.alive && G.t - m.spawnT < 6) { m.load = validLoad(); m.w = m.load[m.slot]; m.ammo = WEAPONS.map(w => w.mag); m.res = WEAPONS.map(w => w.reserve ?? -1); m.reloadT = 0; m.swapT = 0.3; hudAmmo(); hudMsg('무기를 바꿨어요'); }
   else hudMsg('다음 부활 때 새 무기로 출전해요');
 }
 function startReload() {
-  const m = G.me, w = WEAPONS[m.w]; if (!m.alive || m.reloadT > 0 || m.swapT > 0 || m.ammo[m.w] >= w.mag) return;
+  const m = G.me, w = WEAPONS[m.w]; if (!m.alive || m.reloadT > 0 || m.swapT > 0 || m.ammo[m.w] >= w.mag || m.nadeHold) return;
+  if (m.res[m.w] === 0) { if (m.ammo[m.w] <= 0) hudMsg(w.rocket ? '로켓을 다 썼어요. 다시 태어나면 채워져요' : '탄약이 없어요'); return; }
   m.reloadT = w.reload; AU.click(0.7); if (!w.shell) setTimeout(() => G.me.reloadT > 0 && AU.click(1.1), w.reload * 500);
 }
 // trace one shot from (o) along yaw/pitch with spread; returns hit info. shooter: {id, team}
@@ -1828,7 +1844,8 @@ function myFire() {
   const f = fwdVec(m.yaw, m.pitch), rt = [Math.cos(m.yaw), 0, -Math.sin(m.yaw)];
   const mz = [m.x + f[0] * 0.55 + rt[0] * 0.13 * (1 - m.ads), ey - 0.1 * (1 - m.ads) - 0.03 + f[1] * 0.55, m.z + f[2] * 0.55 + rt[2] * 0.13 * (1 - m.ads)];
   const hits = new Map(); let first = null;
-  for (let i = 0; i < (w.pellets || 1); i++) {
+  if (w.rocket) { fireRocket(sp); first = { yaw: m.yaw, pitch: m.pitch, t: 0 }; }
+  else for (let i = 0; i < (w.pellets || 1); i++) {
     const r = traceShot(o, m.yaw, m.pitch, sp, w.range, { id: G.myId, team: m.team });
     if (!first) first = r;
     if (i < 6) fxTracer(mz[0], mz[1], mz[2], r.end[0], r.end[1], r.end[2]);
@@ -1857,7 +1874,7 @@ function damageMe(dmg, hs, from, w, fx, fz) {
 }
 function killMe(from, w, hs) {
   const m = G.me; if (!m.alive) return;
-  m.alive = false; m.d++; m.deadT = 4.5; m.killer = from; IN.fire = false; IN.aim = false;
+  m.alive = false; m.d++; m.deadT = 4.5; m.killer = from; IN.fire = false; IN.aim = false; cancelNade();
   const kt = teamOf(from);
   pushEv('K', ['.', from || '', w, hs ? 1 : 0, m.team, kt]);
   onKill(G.myId, from, w, hs, m.team, kt, true);
@@ -1902,16 +1919,18 @@ function updateMe(dt) {
   // weapon state
   m.prot = Math.max(0, m.prot - dt); m.fireT -= dt;
   if (m.meleeT > 0) m.meleeT -= dt; if (m.meleeAt > 0 && (m.meleeAt -= dt) <= 0) meleeHit();
-  if (m.nadeT > 0) m.nadeT -= dt; if (m.throwAt > 0 && (m.throwAt -= dt) <= 0) releaseNade();
+  if (m.nadeT > 0) m.nadeT -= dt;
+  if (m.nadeHold) { m.holdT += dt; if (m.nadeRel && m.holdT >= NADE_WIND) endNade(); }
   if (m.swapT > 0) m.swapT -= dt;
   if (IN.fire && w.shell && m.reloadT > 0 && m.ammo[m.w] > 0) m.reloadT = 0; // a shot cuts a shell-by-shell reload
   if (m.reloadT > 0) { m.reloadT -= dt; if (m.reloadT <= 0) {
-    if (w.shell) { m.ammo[m.w]++; AU.click(1.2); m.reloadT = m.ammo[m.w] < w.mag ? w.reload : 0; }
-    else { m.ammo[m.w] = w.mag; AU.click(1.3); }
+    const res = m.res[m.w];
+    if (w.shell) { m.ammo[m.w]++; if (res > 0) m.res[m.w]--; AU.click(1.2); m.reloadT = m.ammo[m.w] < w.mag && m.res[m.w] !== 0 ? w.reload : 0; }
+    else { const take = res < 0 ? w.mag - m.ammo[m.w] : Math.min(w.mag - m.ammo[m.w], res); m.ammo[m.w] += take; if (res >= 0) m.res[m.w] = res - take; AU.click(1.3); }
     m.dry = false; hudAmmo();
   } }
-  m.ads = clamp(m.ads + (IN.aim && m.reloadT <= 0 && m.swapT <= 0 && !sprint ? 1 : -1) * dt / (w.ads || 0.16), 0, 1);
-  const canShoot = m.fireT <= 0 && m.reloadT <= 0 && m.swapT <= 0 && !sprint && G.match.ph === 0 && m.meleeT < 0.3 && !(VM.throwT > 0.15);
+  m.ads = clamp(m.ads + (IN.aim && m.reloadT <= 0 && m.swapT <= 0 && !sprint && !m.nadeHold ? 1 : -1) * dt / (w.ads || 0.16), 0, 1);
+  const canShoot = m.fireT <= 0 && m.reloadT <= 0 && m.swapT <= 0 && !sprint && G.match.ph === 0 && m.meleeT < 0.3 && !m.nadeHold && !(VM.throwT > 0.2);
   if (m.burstN > 0) { // the rest of a burst fires on its own
     if (m.reloadT > 0 || m.swapT > 0 || sprint || m.ammo[m.w] <= 0) { m.burstN = 0; m.fireT = Math.max(m.fireT, w.burstCd || 0); }
     else if (canShoot) { myFire(); hudAmmo(); if (--m.burstN === 0) m.fireT = w.burstCd; }
@@ -1970,7 +1989,7 @@ function makeWsRoom(url) {
     presence(patch) {
       for (const k in patch) { if (patch[k] === null) delete mine[k]; else mine[k] = patch[k]; }
       myObj = freeze(JSON.parse(JSON.stringify(mine))); snap = null;
-      const urgent = ['F', 'H', 'K', 'G'].some(k => k in patch && JSON.stringify(patch[k]) !== sent[k]);
+      const urgent = ['F', 'H', 'K', 'G', 'X'].some(k => k in patch && JSON.stringify(patch[k]) !== sent[k]);
       if (urgent) { clearTimeout(flushT); flush(); } else if (!flushT) flushT = setTimeout(flush, 33);
       return Promise.resolve();
     },
@@ -1993,7 +2012,7 @@ function wsUrl() { return /^https?:$/.test(location.protocol) && location.host ?
 // ---- net.js
 // ===== net: presence-only realtime sync (works for every viewer, no event permissions needed) =====
 const NET = { last: new Map(), off: new Map(), seenObj: new Map(), q: new Map(), lastPub: 0, leaderId: null, lobbyAt: 0, enc: new TextEncoder(), dropT: 0, urgent: false };
-const RING = { F: 10, H: 12, K: 6, C: 3, G: 4 };
+const RING = { F: 10, H: 12, K: 6, C: 3, G: 4, X: 4 };
 const MODES = ['팀 데스매치', '개인전'];
 const BOT_NAMES = ['AI 이리', 'AI 송골매', 'AI 담비', 'AI 수달', 'AI 너구리', 'AI 올빼미', 'AI 들소', 'AI 고라니', 'AI 오소리', 'AI 삵'];
 function pushEv(type, data) { const r = G.ev[type]; r.push([++G.seq, ...data]); while (r.length > RING[type]) r.shift(); if (type !== 'C') NET.urgent = true; }
@@ -2024,10 +2043,10 @@ function publish(force) {
   const m = G.me, pr = { v: 1, n: m.name, ch: S.ch, st: inGame ? (m.alive ? 1 : 2) : 0, j: m.join, ts: Math.round(t) };
   if (inGame) {
     Object.assign(pr, { tm: m.team, p: [r2(m.x), r2(m.y), r2(m.z)], r: [r3(m.yaw), r3(m.pitch)], f: (m.crouch ? 1 : 0) | (m.ads > 0.5 ? 2 : 0) | (m.reloadT > 0 ? 4 : 0),
-      w: m.w, hp: m.hp, k: m.k, d: m.d, l: m.life, pg: myPing(), F: G.ev.F, H: G.ev.H, K: G.ev.K, C: G.ev.C, G: G.ev.G });
+      w: m.w, hp: m.hp, k: m.k, d: m.d, l: m.life, pg: myPing(), F: G.ev.F, H: G.ev.H, K: G.ev.K, C: G.ev.C, G: G.ev.G, X: G.ev.X });
     if (G.leader) { pr.L = { m: G.match.m, t: Math.ceil(G.match.t), s: G.match.s, ph: G.match.ph, mp: MAP.id, md: G.match.md | 0 }; pr.B = botsArray(); } else { pr.L = null; pr.B = null; }
     pr.vt = G.match.ph === 1 && G.myVote >= 0 ? G.myVote : null; pr.vm = G.match.ph === 1 && G.myVoteMode >= 0 ? G.myVoteMode : null;
-  } else for (const k of ['pg', 'tm', 'p', 'r', 'f', 'w', 'hp', 'k', 'd', 'l', 'F', 'H', 'K', 'C', 'G', 'L', 'B', 'vt', 'vm']) pr[k] = null;
+  } else for (const k of ['pg', 'tm', 'p', 'r', 'f', 'w', 'hp', 'k', 'd', 'l', 'F', 'H', 'K', 'C', 'G', 'X', 'L', 'B', 'vt', 'vm']) pr[k] = null;
   const size = o => NET.enc.encode(JSON.stringify(o)).length;
   while (size(pr) > 3800 && pr.F && pr.F.length) pr.F = pr.F.slice(1);
   while (size(pr) > 3800 && pr.C && pr.C.length) pr.C = pr.C.slice(1);
@@ -2105,7 +2124,7 @@ function updEnt(e, pr, st, tm, name) {
 }
 function readEvents(p, pr) {
   const all = [];
-  for (const k of ['F', 'H', 'K', 'C', 'G']) if (Array.isArray(pr[k])) for (const ev of pr[k]) if (Array.isArray(ev) && Number.isFinite(ev[0])) all.push([k, ev]);
+  for (const k of ['F', 'H', 'K', 'C', 'G', 'X']) if (Array.isArray(pr[k])) for (const ev of pr[k]) if (Array.isArray(ev) && Number.isFinite(ev[0])) all.push([k, ev]);
   let last = NET.last.get(p.peer);
   if (last === undefined) { NET.last.set(p.peer, all.reduce((m, a) => Math.max(m, a[1][0]), 0)); return; }
   all.sort((a, b) => a[1][0] - b[1][0]);
@@ -2116,7 +2135,8 @@ function readEvents(p, pr) {
       if (k === 'F') remoteFire(fix(ev[1]), clamp(+ev[2] || 0, 0, WEAPONS.length - 1), +ev[3] || 0, +ev[4] || 0, clamp(+ev[5] || 0, 0, 300));
       else if (k === 'H') remoteHit(fix(ev[1]), fix(ev[2]), ev[3], clamp(+ev[4] || 0, 0, 240), !!ev[5], clamp(+ev[6] || 0, 0, WEAPONS.length - 1));
       else if (k === 'K') { const vid = fix(ev[1]), kid = fix(ev[2]); const ve = G.ents.get(vid); if (ve && !ve.local) { if (ve.alive) ve.deadAt = G.t; ve.alive = false; } onKill(vid, kid, clamp(+ev[3] || 0, 0, WEAPONS.length - 1), !!ev[4], ev[5] === 1 ? 1 : ev[5] === 0 ? 0 : -1, ev[6] === 1 ? 1 : ev[6] === 0 ? 0 : -1, false); }
-      else if (k === 'G') { const own = fix(ev[1]); spawnNade(own, teamOf(own), +ev[2] || 0, [ev[3], ev[4], ev[5]].map(Number), [ev[6], ev[7], ev[8]].map(Number)); }
+      else if (k === 'G') { const own = fix(ev[1]), p = [ev[3], ev[4], ev[5]].map(Number), v = [ev[6], ev[7], ev[8]].map(Number); if (ev[9] === 1) spawnRocket(own, teamOf(own), +ev[2] || 0, p, v, false); else spawnNade(own, teamOf(own), +ev[2] || 0, p, v); }
+      else if (k === 'X') rocketX(fix(ev[1]), +ev[2] || 0, [ev[3], ev[4], ev[5]].map(Number));
       else if (k === 'C') hudChat(cleanName(pr.n), pr.tm ? 1 : 0, String(ev[1] || '').slice(0, 80));
     } catch (er) { /* ignore malformed */ }
   }
@@ -2131,11 +2151,11 @@ function remoteFire(sid, w, yaw, pitch, dist) {
   const mz = [e.rx + f[0] * 0.75 + rt[0] * 0.1, ey - 0.25 + f[1] * 0.75, e.rz + f[2] * 0.75 + rt[2] * 0.1];
   const end = [e.rx + f[0] * dist, ey + f[1] * dist, e.rz + f[2] * dist];
   const W = WEAPONS[w];
-  for (let i = 0; i < (W.pellets ? 3 : 1); i++) {
+  if (!W.rocket) for (let i = 0; i < (W.pellets ? 3 : 1); i++) {
     const g = i ? fwdVec(yaw + rnd(-W.spread, W.spread), pitch + rnd(-W.spread, W.spread)) : f, L = i ? Math.min(dist, W.range) : dist;
     fxTracer(mz[0], mz[1], mz[2], e.rx + g[0] * L, ey + g[1] * L, e.rz + g[2] * L);
   }
-  if (dist < W.range - 1) fxImpact(end[0], end[1], end[2], -f[0], -f[1], -f[2], 2);
+  if (dist < W.range - 1 && !W.rocket) fxImpact(end[0], end[1], end[2], -f[0], -f[1], -f[2], 2);
   const dx = e.rx - G.me.x, dz = e.rz - G.me.z, d = Math.hypot(dx, dz);
   AU.shot(W.sound, d, -Math.sin(angDiff(G.me.yaw, Math.atan2(-dx, -dz))), W.snd || 1);
 }
@@ -2517,27 +2537,64 @@ function updateNades(dt) {
 }
 function explode(n) {
   boomFX(n.x, n.y, n.z); if (G.boomLog) G.boomLog.push([+n.x.toFixed(3), +n.y.toFixed(3), +n.z.toFixed(3)]);
-  const RAD = 7, cx = n.x, cy = n.y + 0.3, cz = n.z, w = WEAPONS[10];
+  blastDamage(n.x, n.y, n.z, n.owner, n.team, 7, WEAPONS[10]);
+}
+// splash damage: each player applies it to themselves, the host applies it to bots
+function blastDamage(px, py, pz, owner, team, RAD, w) {
+  const cx = px, cy = py + 0.3, cz = pz;
   const hurt = (x, y, z, cr) => {
     const hy = y + (cr ? 0.8 : 1.1), d = Math.hypot(x - cx, hy - cy, z - cz); if (d > RAD) return 0;
-    if (!losClear(cx, cy, cz, x, hy, z) && !losClear(cx, cy, cz, x, y + 0.3, z)) return 0;
+    const hd = y + (cr ? 1.15 : 1.6), up = cy + 0.6; // the blast also rolls over low cover
+    if (!losClear(cx, cy, cz, x, hy, z) && !losClear(cx, cy, cz, x, y + 0.3, z) && !losClear(cx, cy, cz, x, hd, z) && !(losClear(cx, cy, cz, cx, up, cz) && (losClear(cx, up, cz, x, hd, z) || losClear(cx, up, cz, x, hy, z)))) return 0;
     return Math.round(w.dmg * Math.pow(1 - d / RAD, 1.1) + 10);
   };
   const m = G.me;
-  if (G.mode === 'play' && m.alive && (n.owner === G.myId || foe(n.team, n.owner, m.team, G.myId))) { const dmg = hurt(m.x, m.y, m.z, m.crouch); if (dmg) damageMe(dmg, false, n.owner, 10, cx, cz); }
-  if (n.owner === G.myId) for (const e of G.ents.values()) if (e.alive && foe(m.team, G.myId, e.team, e.id)) { const dmg = hurt(e.rx, e.ry, e.rz, e.crouch); if (dmg) dmgNum(e, dmg, false); }
-  if (G.leader) for (const b of G.ents.values()) if (b.local && b.alive && (b.id === n.owner || foe(n.team, n.owner, b.team, b.id))) { const dmg = hurt(b.x, b.y, b.z, b.crouch); if (dmg) botDamage(b, dmg, false, n.owner, 10, cx, cz); }
+  if (G.mode === 'play' && m.alive && (owner === G.myId || foe(team, owner, m.team, G.myId))) { const dmg = hurt(m.x, m.y, m.z, m.crouch); if (dmg) damageMe(dmg, false, owner, w.id, cx, cz); }
+  if (owner === G.myId) for (const e of G.ents.values()) if (e.alive && foe(m.team, G.myId, e.team, e.id)) { const dmg = hurt(e.rx, e.ry, e.rz, e.crouch); if (dmg) dmgNum(e, dmg, false); }
+  if (G.leader) for (const b of G.ents.values()) if (b.local && b.alive && (b.id === owner || foe(team, owner, b.team, b.id))) { const dmg = hurt(b.x, b.y, b.z, b.crouch); if (dmg) botDamage(b, dmg, false, owner, w.id, cx, cz); }
 }
-function throwNade() {
-  const m = G.me; if (G.mode !== 'play' || !m.alive || m.nades <= 0 || m.nadeT > 0 || G.match.ph || G.chatting) return;
-  m.nades--; m.nadeT = 0.9; m.throwAt = 0.16; VM.throwT = 0.5; m.reloadT = 0; AU.click(0.6); hudAmmo();
+// press G: pull the pin and hold the grenade up (the flight path shows); let go of G: throw
+const NADE_WIND = 0.18;
+function startNade() {
+  const m = G.me; if (G.mode !== 'play' || !m.alive || m.nades <= 0 || m.nadeT > 0 || m.nadeHold || m.meleeT > 0 || G.match.ph || G.chatting) return;
+  m.nadeHold = true; m.nadeRel = false; m.holdT = 0; m.reloadT = 0; m.burstN = 0; AU.click(0.6);
 }
-function releaseNade() {
+function endNade() {
+  const m = G.me; if (!m.nadeHold) return;
+  if (m.holdT < NADE_WIND) { m.nadeRel = true; return; } // a quick tap still throws once the arm is up
+  m.nadeHold = m.nadeRel = false; m.nades--; m.nadeT = 0.6; VM.throwT = 0.38; releaseNade(); hudAmmo();
+}
+function cancelNade() { const m = G.me; m.nadeHold = m.nadeRel = false; }
+function throwNade() { startNade(); if (G.me.nadeHold) { G.me.holdT = NADE_WIND; endNade(); } } // one-step throw (tests)
+function nadeStart() { // where and how fast a grenade would leave my hand right now
   const m = G.me, f = fwdVec(m.yaw, m.pitch), rt = [Math.cos(m.yaw), 0, -Math.sin(m.yaw)], ey = eyeY(m);
   const p = [m.x + f[0] * 0.6 + rt[0] * 0.15, ey - 0.1 + f[1] * 0.6, m.z + f[2] * 0.6 + rt[2] * 0.15].map(r2);
   if (hitAny(p[0], p[1] - 0.09, p[2], 0.09, 0.18)) { p[0] = r2(m.x); p[2] = r2(m.z); }
-  const v = [f[0] * NADE_V + m.vx * 0.5, f[1] * NADE_V + 3.5, f[2] * NADE_V + m.vz * 0.5].map(r2), gid = ++G.nadeSeq;
+  const v = [f[0] * NADE_V + m.vx * 0.5, f[1] * NADE_V + 3.5, f[2] * NADE_V + m.vz * 0.5].map(r2);
+  return [p, v];
+}
+function releaseNade() {
+  const m = G.me, [p, v] = nadeStart(), gid = ++G.nadeSeq;
   pushEv('G', ['.', gid, ...p, ...v]); spawnNade(G.myId, m.team, gid, p, v); AU.swish();
+}
+// flight path and landing ring while the grenade is held (same physics as the real throw)
+const AIM = { pts: null, ring: null, blast: null, n: 64 };
+function initNadeAim() {
+  const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(AIM.n * 3), 3));
+  AIM.pts = new THREE.Points(geo, new THREE.PointsMaterial({ color: 0xffa21a, size: 7, sizeAttenuation: false, transparent: true, opacity: 0.95, depthTest: false }));
+  const ring = (r0, r1, c, o) => { const me = new THREE.Mesh(new THREE.RingGeometry(r0, r1, 48), new THREE.MeshBasicMaterial({ color: c, transparent: true, opacity: o, depthTest: false, side: THREE.DoubleSide })); me.rotation.x = -Math.PI / 2; me.renderOrder = 5; return me; };
+  AIM.ring = ring(0.35, 0.6, 0xffa21a, 0.95); AIM.blast = ring(6.75, 7, 0xff5a3d, 0.5);
+  for (const o of [AIM.pts, AIM.ring, AIM.blast]) { o.frustumCulled = false; o.renderOrder = 5; o.visible = false; R.scene.add(o); }
+}
+function updateNadeAim() {
+  if (!AIM.pts) return;
+  const m = G.me, on = G.mode === 'play' && m.alive && !!m.nadeHold;
+  AIM.pts.visible = AIM.ring.visible = AIM.blast.visible = on; if (!on) return;
+  const [p, v] = nadeStart(), n = { x: p[0], y: p[1], z: p[2], vx: v[0], vy: v[1], vz: v[2], t: FUSE }, a = AIM.pts.geometry.attributes.position.array, steps = Math.round(FUSE / NADE_H), every = Math.ceil(steps / AIM.n);
+  let k = 0;
+  for (let i = 0; i < steps && n.y > -12; i++) { stepNade(n, NADE_H); if (i % every === 0 && k < AIM.n) { a[k * 3] = n.x; a[k * 3 + 1] = n.y; a[k * 3 + 2] = n.z; k++; } }
+  AIM.pts.geometry.setDrawRange(0, k); AIM.pts.geometry.attributes.position.needsUpdate = true;
+  AIM.ring.position.set(n.x, n.y - 0.07, n.z); AIM.blast.position.copy(AIM.ring.position);
 }
 function botThrow(b, T) {
   const tx = T === G.me ? T.x : T.rx, tz = T === G.me ? T.z : T.rz, dx = tx - b.x, dz = tz - b.z, d = Math.hypot(dx, dz);
@@ -2548,7 +2605,7 @@ function botThrow(b, T) {
 }
 // ---------- knife: quick stab, from behind it kills ----------
 function doMelee() {
-  const m = G.me; if (G.mode !== 'play' || !m.alive || m.meleeT > 0 || G.match.ph || G.chatting) return;
+  const m = G.me; if (G.mode !== 'play' || !m.alive || m.meleeT > 0 || m.nadeHold || G.match.ph || G.chatting) return;
   m.meleeT = 0.65; m.meleeAt = 0.11; m.reloadT = 0; VM.knifeT = 0.45; AU.swish();
   pushEv('F', ['.', 9, r3(m.yaw), r3(m.pitch), 2]);
 }
@@ -2575,6 +2632,81 @@ function botMelee(b, T) {
   if (t === G.me) damageMe(dmg, false, b.id, 9, b.x, b.z);
   else if (t.local) botDamage(t, dmg, false, b.id, 9, b.x, b.z);
   else pushEv('H', [b.id, t.id, t.life, dmg, 0, 9]);
+}
+// ---- rockets.js
+// ===== bazooka rockets: everyone flies them the same way, the shooter's screen decides where each one bursts =====
+const ROCKET_V = 40, ROCKET_G = 2, ROCKET_T = 4, ROCKET_R = 5.5;
+G.rockets = [];
+const RKT = { trail: [], ti: 0 };
+function initRocketFX() {
+  const tex = canvasTex(64, (g, s) => { const gr = g.createRadialGradient(32, 32, 0, 32, 32, 32); gr.addColorStop(0, 'rgba(235,235,235,.95)'); gr.addColorStop(1, 'rgba(235,235,235,0)'); g.fillStyle = gr; g.fillRect(0, 0, s, s); }, false);
+  for (let i = 0; i < 70; i++) { const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, color: 0xa9aeb4, transparent: true, depthWrite: false, opacity: 0 })); s.visible = false; R.scene.add(s); RKT.trail.push({ s, life: 0, max: 1, grow: 1 }); }
+  RKT.body = new THREE.CylinderGeometry(0.045, 0.05, 0.42, 10); RKT.nose = new THREE.ConeGeometry(0.045, 0.16, 10);
+  RKT.fin = new THREE.BoxGeometry(0.16, 0.006, 0.09); RKT.flameMat = new THREE.SpriteMaterial({ map: FX.flashTex, color: 0xffa040, blending: THREE.AdditiveBlending, transparent: true, depthWrite: false });
+}
+function rocketMesh() { // built along +z so lookAt points the nose where it flies
+  const g = new THREE.Group(), body = new THREE.Mesh(RKT.body, MAT.olive), nose = new THREE.Mesh(RKT.nose, MAT.gun2);
+  body.rotation.x = Math.PI / 2; nose.rotation.x = Math.PI / 2; nose.position.z = 0.29; g.add(body, nose);
+  for (const r of [0, Math.PI / 2]) { const f = new THREE.Mesh(RKT.fin, MAT.gun); f.position.z = -0.18; f.rotation.z = r; g.add(f); }
+  const fl = new THREE.Sprite(RKT.flameMat); fl.position.z = -0.3; fl.scale.setScalar(0.5); g.add(fl);
+  return g;
+}
+function puff(x, y, z, life, size) {
+  const p = RKT.trail[RKT.ti++ % RKT.trail.length]; p.s.position.set(x, y, z); p.life = p.max = life; p.grow = size; p.s.visible = true; p.s.scale.setScalar(size * 0.3);
+}
+function spawnRocket(owner, team, rid, p, v, mine) {
+  if (G.rockets.some(r => r.owner === owner && r.rid === rid)) return;
+  if (![...p, ...v].every(Number.isFinite) || Math.abs(p[0]) > 200 || Math.abs(p[2]) > 200 || Math.hypot(...v) > 60) return;
+  const mesh = rocketMesh(); mesh.position.set(p[0], p[1], p[2]); R.scene.add(mesh);
+  const r = { owner, team, rid, x: p[0], y: p[1], z: p[2], vx: v[0], vy: v[1], vz: v[2], t: ROCKET_T, acc: 0, mine, mesh, wait: 0, puffT: 0 };
+  mesh.lookAt(r.x + r.vx, r.y + r.vy, r.z + r.vz); G.rockets.push(r);
+  for (let i = 1; i <= 4; i++) puff(p[0] - v[0] * 0.012 * i, p[1] - v[1] * 0.012 * i, p[2] - v[2] * 0.012 * i, 1.2, 1.4); // backblast
+}
+// one fixed step; returns where it bursts, or null
+function stepRocket(r, h) {
+  r.t -= h; r.vy -= ROCKET_G * h;
+  const nx = r.x + r.vx * h, ny = r.y + r.vy * h, nz = r.z + r.vz * h;
+  if (ny < 0.06 || hitAny(nx, ny - 0.06, nz, 0.06, 0.12)) return [r.x, Math.max(r.y, 0.08), r.z]; // just before the wall or floor
+  if (r.mine) for (const e of G.ents.values()) { // only the shooter checks people, against what they see
+    if (!e.alive || e.id === r.owner) continue;
+    if (Math.hypot(nx - e.rx, nz - e.rz) < 0.45 && ny > e.ry - 0.1 && ny < e.ry + (e.crouch ? 1.3 : 1.85)) return [nx, ny, nz];
+  }
+  r.x = nx; r.y = ny; r.z = nz;
+  return r.t <= 0 ? [r.x, r.y, r.z] : null;
+}
+function dropRocket(i) { const r = G.rockets[i]; R.scene.remove(r.mesh); G.rockets.splice(i, 1); }
+function updateRockets(dt) {
+  for (let i = G.rockets.length - 1; i >= 0; i--) {
+    const r = G.rockets[i];
+    if (r.wait > 0) { if ((r.wait -= dt) <= 0) dropRocket(i); continue; } // waiting for the shooter's burst message
+    r.acc += dt; let hit = null;
+    while (r.acc >= NADE_H && !hit) { r.acc -= NADE_H; hit = stepRocket(r, NADE_H); }
+    r.mesh.position.set(r.x, r.y, r.z); r.mesh.lookAt(r.x + r.vx, r.y + r.vy, r.z + r.vz);
+    for (r.puffT -= dt; r.puffT <= 0; r.puffT += 0.02) { const s = 0.32 / ROCKET_V; puff(r.x - r.vx * s + rnd(-0.05, 0.05), r.y - r.vy * s + rnd(-0.05, 0.05), r.z - r.vz * s + rnd(-0.05, 0.05), 0.9, 1); }
+    if (!hit) continue;
+    if (r.mine) { dropRocket(i); const p = hit.map(r2); pushEv('X', ['.', r.rid, ...p]); rocketBlast(r.owner, r.team, p[0], p[1], p[2]); }
+    else { r.wait = 1; r.mesh.visible = false; }
+  }
+  for (const p of RKT.trail) if (p.life > 0) {
+    p.life -= dt; const k = 1 - p.life / p.max; p.s.scale.setScalar(p.grow * (0.3 + k * 1.4)); p.s.material.opacity = Math.max(0, 0.75 * (1 - k)); p.s.position.y += dt * 0.3;
+    if (p.life <= 0) p.s.visible = false;
+  }
+}
+// a burst reported by the shooter (or my own)
+function rocketX(owner, rid, p) {
+  const i = G.rockets.findIndex(r => r.owner === owner && r.rid === rid); let team = teamOf(owner);
+  if (i >= 0) { team = G.rockets[i].team; dropRocket(i); }
+  if (p.every(Number.isFinite) && Math.abs(p[0]) < 200 && Math.abs(p[2]) < 200) rocketBlast(owner, team, p[0], p[1], p[2]);
+}
+function rocketBlast(owner, team, x, y, z) {
+  boomFX(x, y, z); if (G.boomLog) G.boomLog.push([+x.toFixed(3), +y.toFixed(3), +z.toFixed(3), 'r']);
+  blastDamage(x, y, z, owner, team, ROCKET_R, WEAPONS[31]);
+}
+function fireRocket(sp) {
+  const m = G.me, ey = eyeY(m), a = Math.random() * Math.PI * 2, rr = Math.sqrt(Math.random()) * sp;
+  const f = fwdVec(m.yaw + Math.cos(a) * rr, m.pitch + Math.sin(a) * rr), rt = [Math.cos(m.yaw), 0, -Math.sin(m.yaw)], side = lerp(0.2, 0.07, m.ads), down = lerp(0.13, 0.07, m.ads);
+  const p = [m.x + f[0] * 0.7 + rt[0] * side, ey - down + f[1] * 0.7, m.z + f[2] * 0.7 + rt[2] * side].map(r2), v = f.map(c => r2(c * ROCKET_V)), rid = ++G.nadeSeq;
+  pushEv('G', ['.', rid, ...p, ...v, 1]); spawnRocket(G.myId, m.team, rid, p, v, true);
 }
 // ---- hud.js
 // ===== hud, lobby, menus =====
@@ -2709,7 +2841,7 @@ function leaveGame() {
 }
 // ---------- loadout ----------
 function loadoutLabel() { $('wpickt').textContent = `${WEAPONS[validLoad()[0]].kr} + ${WEAPONS[validLoad()[1]].kr}`; }
-const CLASS_ORDER = ['돌격소총', '기관단총', '산탄총', '경기관총', '지정사수소총', '저격총', '권총', '리볼버', '기관권총', '소드오프'];
+const CLASS_ORDER = ['돌격소총', '기관단총', '산탄총', '경기관총', '지정사수소총', '저격총', '권총', '리볼버', '기관권총', '소드오프', '발사기'];
 const sortW = list => [...list].sort((a, b) => CLASS_ORDER.indexOf(WEAPONS[a].cls) - CLASS_ORDER.indexOf(WEAPONS[b].cls) || a - b);
 // shots to bring down a fresh enemy (100 health + 100 armour, armour soaks 35% of body hits)
 function stkOf(dmg) { let hp = 100, ap = 100, n = 0; while (hp > 0 && n < 99) { const a = Math.min(ap, Math.round(dmg * 0.35)); ap -= a; hp -= dmg - a; n++; } return n; }
@@ -2719,6 +2851,14 @@ function shotTime(w, n) { // seconds from the first to the n-th shot at the fast
   return (n - 1) * w.rate;
 }
 function wnums(w) {
+  if (w.rocket) return { dmg: String(w.dmg), rpm: '-', nb: 1, rows: [
+    ['폭발 피해', `${w.dmg}`, '터진 자리 기준'], ['폭발 반경', `${ROCKET_R}m`, '멀수록 약해짐'],
+    ['처치 발수', '1발', '직격 기준'], ['탄약', `${w.mag + w.reserve}발`, `장전 ${w.mag} + 예비 ${w.reserve}`],
+    ['재장전', `${w.reload.toFixed(1)}초`, ''], ['로켓 속도', `${ROCKET_V}m/s`, '살짝 떨어짐'],
+    ['최대 사거리', `${ROCKET_V * ROCKET_T}m`, ''], ['반동', `${(w.kick * 57.3).toFixed(1)}°`, '한 발마다 위로'],
+    ['이동 속도', `${Math.round(w.mv * 100)}%`, ''], ['정조준', `${w.ads.toFixed(2)}초`, `${(75 / w.fov).toFixed(1)}배 확대`],
+    ['내 피해', '있음', '가까이 쏘면 나도 다쳐요'], ['탄약 보충', '부활할 때', '한 목숨에 3발'],
+  ] };
   const pel = w.pellets || 1, shot = w.dmg * pel, nb = stkOf(shot), nh = Math.ceil(100 / (w.dmg * w.hs * pel)), fall = Math.round(w.dmg * (1 - w.falloff * 0.6));
   return {
     dmg: pel > 1 ? `${w.dmg}×${pel}` : String(w.dmg), rpm: Math.round(60 / w.rate), nb,
@@ -2757,7 +2897,7 @@ function renderLoadout(full = true) { // full: rebuild the chips and the list; o
       r.style.animationDelay = `${Math.min(i, 14) * 0.025}s`;
       const ic = el('span', 'lic'); ic.innerHTML = ICON[id];
       const nm = el('span', 'lnm'); nm.append(el('b', '', w.kr), el('small', '', `${w.cls} · ${w.fm}`));
-      r.append(ic, nm, el('span', 'n', n.dmg), el('span', 'n', String(n.rpm)), el('span', 'n hk', `${n.nb}발`), el('span', 'n', String(w.mag)));
+      r.append(ic, nm, el('span', 'n', n.dmg), el('span', 'n', String(n.rpm)), el('span', 'n hk', `${n.nb}발`), el('span', 'n', w.reserve ? `${w.mag}+${w.reserve}` : String(w.mag)));
       r.addEventListener('click', () => { S[(G.ldSlot || 0) ? 'sec' : 'prim'] = id; saveS(); AU.ui(); renderLoadout(false); });
       r.addEventListener('mouseenter', () => { if (!isTouch) renderWDetail(id); });
       box.append(r);
@@ -2776,7 +2916,7 @@ function renderWDetail(id) {
   top.append(ic, tt); d.append(top, el('p', 'ds', w.desc || ''));
   const g = el('div', 'lst');
   for (const [k, v, sub] of n.rows) { const r = el('div'), b = el('b', '', v); if (sub) b.append(el('small', '', sub)); r.append(el('span', '', k), b); g.append(r); }
-  d.append(g, el('p', 'lnote', '처치 발수와 처치 시간은 가까이에서 체력 100, 방어구 100인 적의 몸통을 맞혔을 때 기준이에요.'));
+  d.append(g, el('p', 'lnote', w.rocket ? '폭발 피해는 터진 자리에서 가장 세고 반경 끝으로 갈수록 줄어요. 낮은 엄폐물 너머로도 머리가 보이면 맞아요.' : '처치 발수와 처치 시간은 가까이에서 체력 100, 방어구 100인 적의 몸통을 맞혔을 때 기준이에요.'));
   box.textContent = ''; box.append(d);
 }
 function openLoadout() {
@@ -2819,7 +2959,7 @@ function hudVitals() {
 }
 function hudAmmo() {
   const m = G.me, w = WEAPONS[m.w]; $('wname').textContent = w.name;
-  const mg = $('mag'); mg.firstChild.textContent = m.ammo[m.w]; const nc = $('nadec'), nn = String(m.nades ?? 2); if (nc.textContent !== nn) { nc.textContent = nn; nc.style.animation = 'none'; void nc.offsetWidth; nc.style.animation = 'pop .3s ease'; }
+  const mg = $('mag'); mg.firstChild.textContent = m.ammo[m.w]; mg.lastChild.textContent = m.res && m.res[m.w] >= 0 ? `+${m.res[m.w]}` : '∞'; const nc = $('nadec'), nn = String(m.nades ?? 2); if (nc.textContent !== nn) { nc.textContent = nn; nc.style.animation = 'none'; void nc.offsetWidth; nc.style.animation = 'pop .3s ease'; }
   document.querySelectorAll('#slots span').forEach((s, i) => { s.textContent = `${i + 1} ${WEAPONS[m.load[i]].name.split(' ')[0]}`; s.classList.toggle('on', i === m.slot); });
 }
 function hudHit(hs) { const h = $('hm'); h.classList.remove('on'); h.classList.toggle('hs', hs); void h.offsetWidth; h.classList.add('on'); clearTimeout(G.hmT); G.hmT = setTimeout(() => h.classList.remove('on'), 90); }
@@ -2989,7 +3129,8 @@ function updateDmgNums(dt) {
 // ===== main: boot + loop =====
 // viewmodel poses for the knife slash and the grenade throw: [time, x, y, z, rotX, rotY, rotZ] in camera space
 const KNIFE_KEYS = [[0, 0.34, -0.42, -0.34, -0.3, 0.5, -1.0], [0.12, 0.26, -0.1, -0.42, -0.1, 0.75, -0.7], [0.42, -0.12, -0.22, -0.5, 0.15, 1.35, 0.25], [1, -0.02, -0.55, -0.36, 0.3, 1.2, 0.3]];
-const HAND_KEYS = [[0, -0.3, -0.45, -0.32, 0, 0, 0], [0.22, -0.22, -0.07, -0.36, -0.2, 0, 0], [0.32, -0.08, -0.05, -0.62, -0.6, 0, 0], [0.8, -0.05, -0.5, -0.45, -0.3, 0, 0]];
+const HOLD_KEYS = [[0, -0.3, -0.45, -0.32, 0, 0, 0], [1, -0.25, -0.11, -0.42, -0.2, 0, 0]]; // raise the grenade while G is held
+const THROW_KEYS = [[0, -0.25, -0.11, -0.42, -0.2, 0, 0], [0.3, -0.08, -0.05, -0.62, -0.6, 0, 0], [1, -0.05, -0.5, -0.45, -0.3, 0, 0]]; // let go: push it out
 function keyPose(t, keys) {
   let i = 0; while (i < keys.length - 2 && t > keys[i + 1][0]) i++;
   const a = keys[i], b = keys[i + 1], u = clamp((t - a[0]) / (b[0] - a[0]), 0, 1), e = u * u * (3 - 2 * u);
@@ -3024,13 +3165,17 @@ function updateCamera(dt) {
   const bx_ = Math.cos(m.bob * 0.5) * 0.012 * (1 - ads), by = Math.abs(Math.sin(m.bob * 0.5)) * 0.012 * (1 - ads);
   // knife stab (right hand sweeps across) and grenade throw (left hand winds up, then pushes forward)
   VM.knifeT = Math.max(0, (VM.knifeT || 0) - dt); VM.throwT = Math.max(0, (VM.throwT || 0) - dt);
-  const kp = VM.knifeT > 0 ? 1 - VM.knifeT / 0.45 : 0, tp = VM.throwT > 0 ? 1 - VM.throwT / 0.5 : 0;
+  const kp = VM.knifeT > 0 ? 1 - VM.knifeT / 0.45 : 0, tp = VM.throwT > 0 ? 1 - VM.throwT / 0.38 : 0, hp = m.nadeHold ? Math.min(m.holdT / NADE_WIND, 1) : 0;
   VM.knife.visible = VM.knifeT > 0 && m.alive;
   if (VM.knife.visible) { const k = keyPose(kp, KNIFE_KEYS); VM.knife.position.set(k[1], k[2], k[3]); VM.knife.rotation.set(k[4], k[5], k[6]); }
-  VM.hand.visible = VM.throwT > 0 && tp < 0.8 && m.alive;
-  if (VM.hand.visible) { const k = keyPose(tp, HAND_KEYS); VM.hand.position.set(k[1], k[2], k[3]); VM.hand.rotation.set(k[4], k[5], k[6]); VM.ball.visible = tp < 0.32; }
-  const dip = Math.max(VM.knifeT > 0 ? Math.min(1, kp * 8, (1 - kp) * 3) : 0, VM.throwT > 0 ? Math.min(1, tp * 6, (1 - tp) * 2.5) * 0.85 : 0);
-  VM.root.position.set(lerp(0.2, 0, ads) + bx_ + VM.sx * (1 - ads), lerp(-0.215, -w.sight, ads) - by - sw * 0.25 - rl * 0.06 + VM.sy * (1 - ads) - dip * 0.34, lerp(-0.47, -0.41, ads) + VM.kick * 0.045);
+  VM.hand.visible = m.alive && (!!m.nadeHold || VM.throwT > 0);
+  if (VM.hand.visible) {
+    const k = m.nadeHold ? keyPose(hp, HOLD_KEYS) : keyPose(tp, THROW_KEYS), sway = m.nadeHold ? Math.sin(G.t * 3) * 0.004 : 0;
+    VM.hand.position.set(k[1], k[2] + sway, k[3]); VM.hand.rotation.set(k[4], k[5], k[6]); VM.ball.visible = !!m.nadeHold;
+  }
+  const dip = Math.max(VM.knifeT > 0 ? Math.min(1, kp * 8, (1 - kp) * 3) : 0, m.nadeHold ? hp * 0.85 : VM.throwT > 0 ? (1 - tp) * 0.85 : 0);
+  if (VM.load[m.w]) for (const x of VM.load[m.w]) x.visible = m.ammo[m.w] > 0 || (m.reloadT > 0 && m.reloadT < w.reload * 0.45); // the rocket shows once it is loaded
+  VM.root.position.set(lerp(w.hipX ?? 0.2, 0, ads) + bx_ + VM.sx * (1 - ads), lerp(w.hipY ?? -0.215, -w.sight, ads) - by - sw * 0.25 - rl * 0.06 + VM.sy * (1 - ads) - dip * 0.34, lerp(-0.47, -0.41, ads) + VM.kick * 0.045);
   VM.root.rotation.set(VM.kick * 0.09 * (1 - ads * 0.6) - rl * 0.5 + sw * 0.6, 0, -rl * 0.5);
   VM.root.visible = m.alive && !(w.scope && ads > 0.85);
   VM.flashT = (VM.flashT || 0) - dt;
@@ -3056,7 +3201,7 @@ function step(dt) {
     hudUpdate(dt);
   }
   publish(false);
-  updateFX(dt); updateNades(dt); updateBoomFX(dt);
+  updateFX(dt); updateNades(dt); updateRockets(dt); updateBoomFX(dt); updateNadeAim();
   updateCamera(dt); updateDmgNums(dt);
   updateParticles(dt, R.cam.position.x, R.cam.position.y, R.cam.position.z, G.t);
   const cx = G.mode === 'play' ? G.me.x : 0, cz = G.mode === 'play' ? G.me.z : 0, so = R.sunOff;
@@ -3089,13 +3234,13 @@ function start(data) {
 function boot3D() {
   if (!window.THREE) { $('lstatt').textContent = '3D 엔진을 불러오지 못했어요. 새로고침해 주세요.'; return; }
   try {
-    initRenderer(); initFX(); initMats(); loadMapData(S.map); buildWorld(); initFXPools(); initNadeFX(); buildViewmodels(); buildRadarMap();
+    initRenderer(); initFX(); initMats(); loadMapData(S.map); buildWorld(); initFXPools(); initNadeFX(); initRocketFX(); initNadeAim(); buildViewmodels(); buildRadarMap();
   } catch (e) { console.error(e); $('lstatt').textContent = '그래픽을 시작하지 못했어요. 이 기기에서 WebGL이 꺼져 있을 수 있어요.'; return; }
   bindInput();
   $('go').disabled = false;
   setNetStatus(false);
   connectRoom();
-  if (window.__FPS_TEST) window.__fps = { G, S, R, MAP, IN, VM, step, render, deploy, leaveGame, NET, WEAPONS, myFire, respawnMe, switchW, switchSlot, openChat, closeChat, showSB, findPath, nearestNode, MAPS, switchMap, openLoadout, closeLoadout, applyLoadout, tallyVotes, doMelee, throwNade, isFFA, topKills, tallyModeVotes, pickSpawn, spawnNade, newMatch, botThrow };
+  if (window.__FPS_TEST) window.__fps = { G, S, R, MAP, IN, VM, step, render, deploy, leaveGame, NET, WEAPONS, myFire, respawnMe, switchW, switchSlot, openChat, closeChat, showSB, findPath, nearestNode, MAPS, switchMap, openLoadout, closeLoadout, applyLoadout, tallyVotes, doMelee, throwNade, isFFA, topKills, tallyModeVotes, pickSpawn, spawnNade, newMatch, botThrow, startNade, endNade, cancelNade, fireRocket, rocketX, spawnRocket, startReload, hudAmmo };
   if (!window.__FPS_TEST) requestAnimationFrame(frame);
   else { step(0.016); render(); }
 }
