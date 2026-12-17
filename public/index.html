@@ -2217,7 +2217,7 @@ function makeWsRoom(url) {
       }
     },
     links() { const o = {}; for (const [id, L] of links) o[id] = { open: L.open, rtt: Math.round(L.rtt) }; return o; },
-    linkWhy: id => reason.get(id) || (links.has(id) ? 'try' : ''), // try | noreply | blocked | lost | off
+    linkWhy: id => links.has(id) ? (links.get(id).init ? 'try' : 'answer') : reason.get(id) || (myId > id ? 'wait' : 'try'), // try | answer | wait | noreply | blocked | lost | off
     direct: () => { let n = 0; for (const L of links.values()) if (L.open) n++; return n; },
     setDirect(on) {
       on = !!on && !!window.RTCPeerConnection; if (on === direct) return; direct = on;
@@ -3200,7 +3200,7 @@ function setNetStatus(on) {
 function directInfo() { // players in my game that I reach directly, and the average round trip to them
   const L = G.room && G.room.links && G.online && G.mode === 'play' ? G.room.links() : null; if (!L) return null;
   const ids = gamePeers().map(p => p.peer), on = ids.filter(id => L[id] && L[id].open);
-  const W = { try: '연결 시도 중', noreply: '상대 응답 없음 · 다시 시도', blocked: '네트워크가 막음 · 다시 시도', lost: '끊김 · 다시 시도', off: '상대가 꺼 둠' };
+  const W = { try: '연결 거는 중', answer: '연결 받는 중', wait: '상대가 걸어 주길 기다리는 중', noreply: '상대 응답 없음 · 다시 시도', blocked: '네트워크가 막음 · 다시 시도', lost: '끊김 · 다시 시도', off: '상대가 꺼 둠' };
   const off = ids.find(id => !(L[id] && L[id].open)), w = off && G.room.linkWhy ? W[G.room.linkWhy(off)] || '연결 시도 중' : '';
   return { n: ids.length, d: on.length, rtt: on.length ? Math.round(on.reduce((a, id) => a + L[id].rtt, 0) / on.length) : 0, L, why: w };
 }
