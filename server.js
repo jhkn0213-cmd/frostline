@@ -12,7 +12,8 @@ const PORT = process.env.PORT || 3000;
 const PUB = path.join(__dirname, 'public');
 const MAX_PLAYERS = 64;          // connections, lobby included
 const MAX_PRESENCE = 6000;       // bytes of JSON per player
-const TICK_MS = 50;              // 20 broadcasts a second
+const TICK_MS = 33;              // 30 broadcasts a second
+const URGENT = new Set(['F', 'H', 'K', 'G']); // shots, hits, kills, grenades go out at once
 const MIME = { '.html': 'text/html; charset=utf-8', '.js': 'application/javascript; charset=utf-8', '.css': 'text/css', '.png': 'image/png', '.jpg': 'image/jpeg', '.svg': 'image/svg+xml', '.ico': 'image/x-icon', '.json': 'application/json', '.txt': 'text/plain' };
 
 // ---------- static files ----------
@@ -53,8 +54,9 @@ wss.on('connection', ws => {
   peers.set(id, P);
   send(ws, { t: 'w', id, peers: [...peers.values()].filter(q => q !== P).map(q => [q.id, q.pres]) });
   ws.on('message', buf => {
-    if (++P.n > 90) return;                      // more than 90 messages in a second: drop the rest
+    if (++P.n > 120) return;                      // more than 120 messages in a second: drop the rest
     let m; try { m = JSON.parse(buf); } catch (e) { return; }
+    if (m && m.t === 'ping' && typeof m.c === 'number') { send(ws, { t: 'pong', c: m.c }); return; }
     if (!m || m.t !== 'p' || !m.f || typeof m.f !== 'object' || Array.isArray(m.f)) return;
     const keys = Object.keys(m.f); if (keys.length > 32) return;
     const next = Object.assign({}, P.pres);
@@ -65,16 +67,19 @@ wss.on('connection', ws => {
       if (m.f[k] === null) { P.rm.add(k); P.dirty.delete(k); } else { P.dirty.add(k); P.rm.delete(k); }
     }
     P.pres = next;
+    if (keys.some(k => URGENT.has(k))) castSoon();
   });
   ws.on('pong', () => { P.alive = true; });
   ws.on('close', () => { if (peers.get(id) === P) { peers.delete(id); left.push(id); } });
   ws.on('error', () => {});
 });
 
-setInterval(() => { // broadcast what changed
+let lastCast = 0, castT = null;
+function broadcast() { // send everyone what changed since the last broadcast
+  if (castT) { clearTimeout(castT); castT = null; }
+  lastCast = Date.now();
   const u = [];
   for (const P of peers.values()) {
-    P.n = Math.max(0, P.n - 90 * TICK_MS / 1000);
     if (!P.dirty.size && !P.rm.size) continue;
     const f = {}; for (const k of P.dirty) f[k] = P.pres[k];
     u.push([P.id, f, [...P.rm]]); P.dirty.clear(); P.rm.clear();
@@ -83,6 +88,11 @@ setInterval(() => { // broadcast what changed
   if (!u.length && !l.length) return;
   const msg = JSON.stringify({ t: 'u', u, l });
   for (const P of peers.values()) if (P.ws.bufferedAmount < 2e6) send(P.ws, msg);
+}
+function castSoon() { if (!castT) castT = setTimeout(broadcast, Math.max(0, 6 - (Date.now() - lastCast))); }
+setInterval(() => {
+  for (const P of peers.values()) P.n = Math.max(0, P.n - 120 * TICK_MS / 1000);
+  broadcast();
 }, TICK_MS);
 
 setInterval(() => { // drop dead connections
