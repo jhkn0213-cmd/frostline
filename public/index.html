@@ -43,7 +43,7 @@ button{cursor:pointer}
 #radar{width:150px;height:150px;border-radius:50%;background:rgba(14,22,28,.55);box-shadow:0 0 0 2px rgba(255,255,255,.35),0 4px 14px rgba(0,0,0,.35)}
 #timer{margin-top:6px;display:inline-block;padding:1px 10px;background:rgba(14,22,28,.6);border-radius:4px;font:700 22px/1.2 var(--num);letter-spacing:.04em}
 #net{margin-left:6px;font:600 13px var(--kr);opacity:.9;white-space:nowrap}#radarbox>div{white-space:nowrap}
-#netd{margin-top:4px;padding:1px 8px;display:inline-block;border-radius:4px;background:rgba(40,120,70,.55);font:600 12px var(--kr);opacity:0;transform:translateY(-4px);transition:opacity .35s ease,transform .35s ease}#netd.on{opacity:.95;transform:none}
+#netd{margin-top:4px;padding:1px 8px;display:inline-block;border-radius:4px;background:rgba(40,120,70,.55);font:600 12px var(--kr);opacity:0;transform:translateY(-4px);transition:opacity .35s ease,transform .35s ease}#netd.on{opacity:.95;transform:none}#netd.off{background:rgba(14,22,28,.6)}
 #score{position:absolute;top:12px;left:50%;transform:translateX(-50%);display:flex;align-items:stretch;gap:3px;font:700 24px/1 var(--num)}
 #score div{min-width:64px;padding:6px 10px;text-align:center;background:rgba(14,22,28,.6)}
 #score .r{background:var(--red);border-radius:5px 0 0 5px}#score .b{background:var(--blue);border-radius:0 5px 5px 0}
@@ -3561,8 +3561,9 @@ function hudUpdate(dt) {
     if (G.sbOn) renderSB();
     if (G.match.ph === 1) updateVotes();
     $('net').textContent = G.online ? '● 온라인' + (myPing() ? ` · ${myPing()}ms` : '') : '○ 연습';
-    const di = directInfo(), nd = $('netd'); nd.classList.toggle('on', !!(di && di.d));
-    if (di && di.d) nd.textContent = `직접 연결 ${di.d}/${di.n}명 · ${di.rtt}ms`;
+    const di = directInfo(), nd = $('netd'), show = !!(di && di.n && S.p2p !== false); // other players in my game: say whether we reach them directly
+    nd.classList.toggle('on', show); nd.classList.toggle('off', show && !di.d);
+    if (show) nd.textContent = di.d ? `직접 연결 ${di.d}/${di.n}명 · ${di.rtt}ms` : `직접 연결 0/${di.n}명 · 서버 경유`;
   }
   drawRadar();
 }
