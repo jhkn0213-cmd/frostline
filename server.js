@@ -1,7 +1,9 @@
 // Frostline 설원 기지 — game server
 // Serves the game page and relays each player's "presence" (position, shots, hits...) to everyone else.
-// The server is a dumb relay: it never decides hits. Clients send changed fields only; the server
-// batches what changed and broadcasts it 20 times a second.
+// The server is a dumb relay: it never decides hits. Clients send changed fields only, and the server
+// passes each change on within a few milliseconds. It also passes on the short handshake messages
+// that let players in the same game open direct WebRTC links to each other (the game data then
+// flows both ways at once, and each browser keeps whichever copy arrives first).
 const http = require('http');
 const fs = require('fs');
 const path = require('path');
@@ -12,8 +14,8 @@ const PORT = process.env.PORT || 3000;
 const PUB = path.join(__dirname, 'public');
 const MAX_PLAYERS = 64;          // connections, lobby included
 const MAX_PRESENCE = 6000;       // bytes of JSON per player
-const TICK_MS = 33;              // 30 broadcasts a second
-const URGENT = new Set(['F', 'H', 'K', 'G', 'X', 'D']); // shots, hits, kills, grenades, rockets and broken props go out at once
+const TICK_MS = 33;              // housekeeping tick
+const GAP_MS = 4;                // changes from several players that arrive within 4 ms go out together (8 ms past 6 players, to spare the CPU)
 const MIME = { '.html': 'text/html; charset=utf-8', '.js': 'application/javascript; charset=utf-8', '.css': 'text/css', '.png': 'image/png', '.jpg': 'image/jpeg', '.svg': 'image/svg+xml', '.ico': 'image/x-icon', '.json': 'application/json', '.txt': 'text/plain' };
 
 // ---------- static files ----------
@@ -41,7 +43,7 @@ const server = http.createServer((req, res) => {
 });
 
 // ---------- realtime relay ----------
-const peers = new Map(); // id -> { ws, pres, dirty:Set, rm:Set, n, alive }
+const peers = new Map(); // id -> { ws, pres, q, sz (bytes per field), total, dirty:Set, rm:Set, n, alive }
 const left = [];
 const KEY = /^[A-Za-z_][A-Za-z0-9_]{0,15}$/;
 const wss = new WebSocketServer({ server, path: '/ws', maxPayload: 16 * 1024 });
@@ -50,24 +52,30 @@ const send = (ws, o) => { if (ws.readyState === 1) ws.send(typeof o === 'string'
 wss.on('connection', ws => {
   if (peers.size >= MAX_PLAYERS) { ws.close(1013, 'server full'); return; }
   const id = crypto.randomBytes(8).toString('hex');
-  const P = { id, ws, pres: {}, dirty: new Set(), rm: new Set(), n: 0, alive: true };
+  const P = { id, ws, pres: {}, q: 0, sz: {}, total: 2, dirty: new Set(), rm: new Set(), n: 0, alive: true };
   peers.set(id, P);
-  send(ws, { t: 'w', id, peers: [...peers.values()].filter(q => q !== P).map(q => [q.id, q.pres]) });
+  send(ws, { t: 'w', id, peers: [...peers.values()].filter(o => o !== P).map(o => [o.id, o.pres, o.q]) });
   ws.on('message', buf => {
     if (++P.n > 120) return;                      // more than 120 messages in a second: drop the rest
     let m; try { m = JSON.parse(buf); } catch (e) { return; }
     if (m && m.t === 'ping' && typeof m.c === 'number') { send(ws, { t: 'pong', c: m.c }); return; }
-    if (!m || m.t !== 'p' || !m.f || typeof m.f !== 'object' || Array.isArray(m.f)) return;
-    const keys = Object.keys(m.f); if (keys.length > 32) return;
-    const next = Object.assign({}, P.pres);
-    for (const k of keys) { if (!KEY.test(k)) continue; if (m.f[k] === null) delete next[k]; else next[k] = m.f[k]; }
-    if (Buffer.byteLength(JSON.stringify(next)) > MAX_PRESENCE) return;
-    for (const k of keys) {
-      if (!KEY.test(k)) continue;
-      if (m.f[k] === null) { P.rm.add(k); P.dirty.delete(k); } else { P.dirty.add(k); P.rm.delete(k); }
+    if (m && m.t === 's') { // direct-link handshake (offer, answer, network candidates) for one other player
+      const to = typeof m.to === 'string' && m.to !== id && peers.get(m.to);
+      if (to && m.d && typeof m.d === 'object' && Buffer.byteLength(JSON.stringify(m.d)) < 6000) send(to.ws, { t: 's', from: id, d: m.d });
+      return;
     }
-    P.pres = next;
-    if (keys.some(k => URGENT.has(k))) castSoon();
+    if (!m || m.t !== 'p' || !m.f || typeof m.f !== 'object' || Array.isArray(m.f)) return;
+    const keys = Object.keys(m.f).filter(k => KEY.test(k)); if (keys.length > 32) return;
+    const sz = {}; let total = P.total; // size of this player's whole state, kept per field so nothing is re-measured
+    for (const k of keys) { sz[k] = m.f[k] === null ? 0 : Buffer.byteLength(JSON.stringify(m.f[k])) + k.length + 4; total += sz[k] - (P.sz[k] || 0); }
+    if (total > MAX_PRESENCE) return;
+    for (const k of keys) {
+      if (m.f[k] === null) { delete P.pres[k]; delete P.sz[k]; P.rm.add(k); P.dirty.delete(k); }
+      else { P.pres[k] = m.f[k]; P.sz[k] = sz[k]; P.dirty.add(k); P.rm.delete(k); }
+    }
+    P.total = total;
+    if (Number.isSafeInteger(m.q) && m.q > P.q) P.q = m.q; // the sender's update counter: browsers use it to keep the newest copy
+    castSoon();
   });
   ws.on('pong', () => { P.alive = true; });
   ws.on('close', () => { if (peers.get(id) === P) { peers.delete(id); left.push(id); } });
@@ -82,14 +90,14 @@ function broadcast() { // send everyone what changed since the last broadcast
   for (const P of peers.values()) {
     if (!P.dirty.size && !P.rm.size) continue;
     const f = {}; for (const k of P.dirty) f[k] = P.pres[k];
-    u.push([P.id, f, [...P.rm]]); P.dirty.clear(); P.rm.clear();
+    u.push([P.id, f, [...P.rm], P.q]); P.dirty.clear(); P.rm.clear();
   }
   const l = left.splice(0);
   if (!u.length && !l.length) return;
-  const msg = JSON.stringify({ t: 'u', u, l });
-  for (const P of peers.values()) if (P.ws.bufferedAmount < 2e6) send(P.ws, msg);
+  const msg = Buffer.from(JSON.stringify({ t: 'u', u, l })), only = u.length === 1 && !l.length ? u[0][0] : null; // encoded once; nobody gets their own lone update back
+  for (const P of peers.values()) if (P.id !== only && P.ws.readyState === 1 && P.ws.bufferedAmount < 2e6) P.ws.send(msg, { binary: false });
 }
-function castSoon() { if (!castT) castT = setTimeout(broadcast, Math.max(0, 6 - (Date.now() - lastCast))); }
+function castSoon() { if (!castT) castT = setTimeout(broadcast, Math.max(0, (peers.size > 6 ? 2 * GAP_MS : GAP_MS) - (Date.now() - lastCast))); }
 setInterval(() => {
   for (const P of peers.values()) P.n = Math.max(0, P.n - 120 * TICK_MS / 1000);
   broadcast();

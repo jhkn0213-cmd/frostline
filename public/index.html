@@ -43,6 +43,7 @@ button{cursor:pointer}
 #radar{width:150px;height:150px;border-radius:50%;background:rgba(14,22,28,.55);box-shadow:0 0 0 2px rgba(255,255,255,.35),0 4px 14px rgba(0,0,0,.35)}
 #timer{margin-top:6px;display:inline-block;padding:1px 10px;background:rgba(14,22,28,.6);border-radius:4px;font:700 22px/1.2 var(--num);letter-spacing:.04em}
 #net{margin-left:6px;font:600 13px var(--kr);opacity:.9;white-space:nowrap}#radarbox>div{white-space:nowrap}
+#netd{margin-top:4px;padding:1px 8px;display:inline-block;border-radius:4px;background:rgba(40,120,70,.55);font:600 12px var(--kr);opacity:0;transform:translateY(-4px);transition:opacity .35s ease,transform .35s ease}#netd.on{opacity:.95;transform:none}
 #score{position:absolute;top:12px;left:50%;transform:translateX(-50%);display:flex;align-items:stretch;gap:3px;font:700 24px/1 var(--num)}
 #score div{min-width:64px;padding:6px 10px;text-align:center;background:rgba(14,22,28,.6)}
 #score .r{background:var(--red);border-radius:5px 0 0 5px}#score .b{background:var(--blue);border-radius:0 5px 5px 0}
@@ -105,7 +106,7 @@ button{cursor:pointer}
 #chat.typing #chatlog div{opacity:1!important}
 </style>
 <div id="hud" class="fade">
-  <div id="radarbox"><canvas id="radar" width="300" height="300"></canvas><div><span id="timer">10:00</span><span id="net"></span></div></div>
+  <div id="radarbox"><canvas id="radar" width="300" height="300"></canvas><div><span id="timer">10:00</span><span id="net"></span></div><div id="netd"></div></div>
   <div id="score"><div class="r" id="sr">0</div><div class="goal"><span id="sgoal">40</span><small>목표 처치</small></div><div class="b" id="sbl">0</div></div>
   <div id="kf"></div>
   <div id="xh"><i class="u"></i><i class="d"></i><i class="l"></i><i class="r"></i><i class="c"></i></div>
@@ -196,6 +197,7 @@ body.kc #hud #xh,body.kc #hud #hm,body.kc #hud #aimname,body.kc #hud #dmg,body.k
 .sr.me{background:rgba(255,255,255,.14)}
 .sr.hd{opacity:.6;font-size:12px}
 .sr .ai{font:700 10px var(--num);background:rgba(255,255,255,.2);padding:0 4px;border-radius:3px;margin-left:5px}
+.sr .dt{font:700 10px var(--kr);font-style:normal;background:rgba(90,200,120,.35);padding:0 4px;border-radius:3px;margin-right:5px;vertical-align:1px}
 @media (max-width:560px){#sbin{grid-template-columns:1fr}}
 #end{align-items:center;justify-content:center;z-index:16;background:rgba(10,16,22,.5);pointer-events:none}
 #end .box{text-align:center}
@@ -319,6 +321,10 @@ body.touch #chat{bottom:84px}
   <label class="chk"><input type="checkbox" id="bots" checked> 빈자리를 AI 봇으로 채우기 (방장 기준)</label>
   <label class="chk"><input type="checkbox" id="dnset" checked> 맞힌 적 위에 피해 숫자 표시</label>
   <label class="chk"><input type="checkbox" id="kcset" checked> 죽으면 킬캠 보기</label>
+<!--web-->
+  <label class="chk"><input type="checkbox" id="p2pset" checked> 같은 경기 사람과 직접 연결해서 지연 줄이기</label>
+  <div class="note">켜 두면 서버를 거치지 않고 상대 기기와 바로 주고받아요. 이때 서로의 인터넷 주소(IP)가 상대 기기에 전달돼요. 직접 연결이 안 되는 네트워크에서는 자동으로 서버를 거쳐요.</div>
+<!--/web-->
   <button class="big" id="setok">닫기</button>
 </div></div>
 
@@ -376,7 +382,7 @@ const TEAM_HEX = [0xe5322d, 0x1f6fe0];
 const isTouch = matchMedia('(pointer: coarse)').matches || ('ontouchstart' in window && navigator.maxTouchPoints > 0);
 const CALLS = ['늑대', '매', '여우', '곰', '표범', '독수리', '설표', '살쾡이', '수리', '불곰', '백호', '까마귀'];
 
-const S = { name: '', team: -1, ch: 1, sens: 1, vol: 0.7, q: isTouch ? 0 : 1, bots: true, map: 0, prim: 0, sec: 2, mode: 0, dn: true };
+const S = { name: '', team: -1, ch: 1, sens: 1, vol: 0.7, q: isTouch ? 0 : 1, bots: true, map: 0, prim: 0, sec: 2, mode: 0, dn: true, p2p: true };
 try { Object.assign(S, JSON.parse(localStorage.getItem('frostline.v1') || '{}')); } catch (e) {}
 if (!S.name) S.name = CALLS[Math.floor(Math.random() * CALLS.length)] + '-' + String(Math.floor(Math.random() * 90) + 10);
 function saveS() { try { localStorage.setItem('frostline.v1', JSON.stringify(S)); } catch (e) {} }
@@ -2009,42 +2015,164 @@ function updateMe(dt) {
 }
 // ---- wsroom.js
 // ===== standalone transport: WebSocket relay that offers the same presence API as the Claude room =====
+// Players in the same game also open direct WebRTC links to each other, set up through the server.
+// Every update then travels both ways at once; each field keeps whichever copy is newest (by the
+// sender's update counter q), so a direct packet that gets lost is filled in by the server copy.
 const inClaude = () => !!(window.claude && window.claude.use);
+const P2P_ICE = [{ urls: ['stun:stun.l.google.com:19302', 'stun:stun1.l.google.com:19302'] }, { urls: 'stun:stun.cloudflare.com:3478' }];
+const P2P_MAX = 12, P2P_RING = ['F', 'H', 'K', 'G', 'X', 'D'], P2P_KEY = /^[A-Za-z_][A-Za-z0-9_]{0,15}$/, P2P_WAIT = [3000, 10000, 30000, 90000];
 function makeWsRoom(url) {
-  const others = new Map(), conn = [], errs = [], pcb = [];
-  let ws = null, myId = null, mine = {}, myObj = Object.freeze({}), sent = {}, snap = null, open = false, everOpen = false, flushT = 0, tries = 0, rtt = 0, pingT = 0;
+  const others = new Map(), fq = new Map(), conn = [], errs = [], pcb = [], links = new Map(), cool = new Map();
+  let ws = null, myId = null, mine = {}, myObj = Object.freeze({}), sent = {}, dsent = {}, ringAt = {}, snap = null, open = false, everOpen = false;
+  let srvT = 0, lastSrv = 0, q = 0, tries = 0, rtt = 0, pingT = 0, direct = !!window.RTCPeerConnection;
   const freeze = o => { if (o && typeof o === 'object' && !Object.isFrozen(o)) { for (const v of Object.values(o)) freeze(v); Object.freeze(o); } return o; };
   const changed = () => { snap = null; for (const cb of pcb) try { cb({ peers: room.peers(), joined: [], left: [], updated: [] }); } catch (e) {} };
   const setOpen = c => { open = c; for (const cb of conn) try { cb(c); } catch (e) {} };
-  function flush() {
-    flushT = 0; if (!open) return;
-    const f = {}; let any = false;
-    for (const k in mine) { const j = JSON.stringify(mine[k]); if (sent[k] !== j) { f[k] = mine[k]; sent[k] = j; any = true; } }
-    for (const k in sent) if (!(k in mine)) { f[k] = null; delete sent[k]; any = true; }
-    if (any) try { ws.send(JSON.stringify({ t: 'p', f })); } catch (e) {}
+  // apply fields from one sender; a field is taken only if this copy is newer than the one we have
+  function apply(id, f, sq) {
+    let st = fq.get(id); if (!st) fq.set(id, st = Object.create(null));
+    const cur = others.get(id); let n = null;
+    for (const k in f) {
+      if (!P2P_KEY.test(k) || (sq && (st[k] || 0) >= sq)) continue;
+      if (sq) st[k] = sq;
+      if (!n) n = Object.assign({}, cur || {});
+      if (f[k] === null) delete n[k]; else n[k] = f[k];
+    }
+    if (n) others.set(id, freeze(n)); else if (!cur) others.set(id, Object.freeze({})); else return false;
+    return true;
   }
+  // ---------- sending ----------
+  function flush(urgent) {
+    if (!open) return;
+    q++;
+    const t = performance.now(), js = {};
+    for (const k in mine) js[k] = JSON.stringify(mine[k]);
+    // direct links get every update; event lists ride along for 120 ms so one lost packet loses no shot
+    const f = {}; let any = false;
+    for (const k in js) {
+      if (dsent[k] !== js[k]) { dsent[k] = js[k]; if (P2P_RING.includes(k)) ringAt[k] = t; f[k] = mine[k]; any = true; }
+      else if (ringAt[k] && t - ringAt[k] < 120) { f[k] = mine[k]; any = true; }
+    }
+    for (const k in dsent) if (!(k in js)) { delete dsent[k]; f[k] = null; any = true; }
+    if (any && links.size) { const msg = JSON.stringify({ q, f }); for (const L of links.values()) if (L.open) try { L.dc.send(msg); } catch (e) {} }
+    // the server copy: events right away, the rest at most ~30 times a second
+    if (urgent || t - lastSrv >= 28) sendSrv(js);
+    else if (!srvT) srvT = setTimeout(() => sendSrv(null), Math.max(0, 30 - (t - lastSrv)));
+  }
+  function sendSrv(js) {
+    clearTimeout(srvT); srvT = 0; if (!open) return;
+    lastSrv = performance.now();
+    const f = {}; let any = false;
+    for (const k in mine) { const j = js ? js[k] : JSON.stringify(mine[k]); if (sent[k] !== j) { f[k] = mine[k]; sent[k] = j; any = true; } }
+    for (const k in sent) if (!(k in mine)) { f[k] = null; delete sent[k]; any = true; }
+    if (any) try { ws.send(JSON.stringify({ t: 'p', q, f })); } catch (e) {}
+  }
+  const sig = (to, d) => { try { if (open) ws.send(JSON.stringify({ t: 's', to, d })); } catch (e) {} };
+  // ---------- direct links ----------
+  function startLink(id, init) {
+    dropLink(id, 'swap');
+    let pc; try { pc = new RTCPeerConnection({ iceServers: P2P_ICE }); } catch (e) { direct = false; return null; }
+    const L = { id, pc, dc: null, open: false, init, rtt: 0, last: 0, pend: [], to: 0 };
+    links.set(id, L);
+    pc.onicecandidate = e => { if (e.candidate && links.get(id) === L) sig(id, { c: e.candidate.toJSON ? e.candidate.toJSON() : e.candidate }); };
+    pc.onconnectionstatechange = pc.oniceconnectionstatechange = () => { if ((pc.connectionState === 'failed' || pc.iceConnectionState === 'failed') && links.get(id) === L) dropLink(id, 'fail'); };
+    const use = dc => {
+      L.dc = dc;
+      dc.onopen = () => {
+        if (links.get(id) !== L) return;
+        L.open = true; L.last = performance.now(); clearTimeout(L.to); cool.delete(id);
+        try { dc.send(JSON.stringify({ q, f: mine })); dc.send(JSON.stringify({ pi: performance.now() })); } catch (e) {}
+        changed();
+      };
+      dc.onclose = () => { if (links.get(id) === L) dropLink(id, 'fail'); };
+      dc.onmessage = ev => onDirect(L, ev.data);
+    };
+    if (init) {
+      use(pc.createDataChannel('g', { ordered: false, maxRetransmits: 0 }));
+      pc.createOffer().then(o => pc.setLocalDescription(o)).then(() => sig(id, { s: { type: pc.localDescription.type, sdp: pc.localDescription.sdp } })).catch(() => dropLink(id, 'fail'));
+    } else pc.ondatachannel = e => use(e.channel);
+    L.to = setTimeout(() => { if (links.get(id) === L && !L.open) dropLink(id, 'fail'); }, 12000);
+    return L;
+  }
+  function dropLink(id, why) { // why: fail | bye | no | left | off | swap
+    const L = links.get(id); if (!L) return;
+    links.delete(id); clearTimeout(L.to);
+    try { if (L.dc) L.dc.close(); } catch (e) {} try { L.pc.close(); } catch (e) {}
+    if (why === 'fail' || why === 'off') sig(id, why === 'off' ? { bye: 1, no: 1 } : { bye: 1 });
+    if (L.init && (why === 'fail' || why === 'bye' || why === 'no')) { // try again later, a few times
+      const c = cool.get(id) || { n: 0, until: 0 }; c.n = why === 'no' ? P2P_WAIT.length : c.n + 1;
+      c.until = performance.now() + P2P_WAIT[Math.min(c.n - 1, P2P_WAIT.length - 1)]; cool.set(id, c);
+    }
+    if (L.open) changed();
+  }
+  function onSig(from, d) {
+    if (!d || typeof d !== 'object') return;
+    if (d.bye) { if (links.has(from)) dropLink(from, d.no ? 'no' : 'bye'); else if (d.no && myId < from) cool.set(from, { n: P2P_WAIT.length, until: 0 }); return; }
+    if (d.hi) { cool.delete(from); return; } // they switched direct links back on: we may call them again
+    if (!direct || !window.RTCPeerConnection) { if (d.s && d.s.type === 'offer') sig(from, { bye: 1, no: 1 }); return; }
+    if (d.s && d.s.type === 'offer' && typeof d.s.sdp === 'string') {
+      if (links.size >= P2P_MAX && !links.has(from)) { sig(from, { bye: 1, no: 1 }); return; }
+      const L = startLink(from, false); if (!L) return;
+      L.pc.setRemoteDescription(d.s).then(() => { for (const c of L.pend.splice(0)) L.pc.addIceCandidate(c).catch(() => {}); return L.pc.createAnswer(); })
+        .then(a => L.pc.setLocalDescription(a)).then(() => sig(from, { s: { type: L.pc.localDescription.type, sdp: L.pc.localDescription.sdp } })).catch(() => dropLink(from, 'fail'));
+    } else if (d.s && d.s.type === 'answer' && typeof d.s.sdp === 'string') {
+      const L = links.get(from); if (!L || !L.init || L.pc.signalingState !== 'have-local-offer') return;
+      L.pc.setRemoteDescription(d.s).then(() => { for (const c of L.pend.splice(0)) L.pc.addIceCandidate(c).catch(() => {}); }).catch(() => dropLink(from, 'fail'));
+    } else if (d.c && typeof d.c === 'object') {
+      const L = links.get(from); if (!L) return;
+      if (L.pc.remoteDescription) L.pc.addIceCandidate(d.c).catch(() => {}); else if (L.pend.length < 40) L.pend.push(d.c);
+    }
+  }
+  function onDirect(L, data) {
+    if (links.get(L.id) !== L || typeof data !== 'string' || data.length > 20000) return;
+    let m; try { m = JSON.parse(data); } catch (e) { return; }
+    if (!m || typeof m !== 'object') return;
+    L.last = performance.now();
+    if (typeof m.pi === 'number') { try { L.dc.send(JSON.stringify({ po: m.pi })); } catch (e) {} return; }
+    if (typeof m.po === 'number') { const r = performance.now() - m.po; if (r >= 0 && r < 5000) L.rtt = L.rtt ? L.rtt * 0.7 + r * 0.3 : r; return; }
+    if (!Number.isSafeInteger(m.q) || !m.f || typeof m.f !== 'object' || Array.isArray(m.f) || Object.keys(m.f).length > 32) return;
+    if (apply(L.id, m.f, m.q)) changed();
+  }
+  setInterval(() => { // keep links alive, measure them, drop ones that went quiet
+    const t = performance.now();
+    for (const L of [...links.values()]) {
+      if (!L.open) continue;
+      if (t - L.last > 4500) { dropLink(L.id, 'fail'); continue; }
+      try { L.dc.send(JSON.stringify({ pi: t })); } catch (e) {}
+    }
+  }, 1000);
+  // ---------- server connection ----------
   function connect() {
     try { ws = new WebSocket(url); } catch (e) { fail(); return; }
     ws.onopen = () => {
-      everOpen = true; tries = 0; sent = {}; setOpen(true); flush();
+      everOpen = true; tries = 0; sent = {}; lastSrv = 0; setOpen(true); flush(true);
       clearInterval(pingT); const ping = () => { try { if (open) ws.send(JSON.stringify({ t: 'ping', c: performance.now() })); } catch (e) {} };
       ping(); pingT = setInterval(ping, 2000);
     };
     ws.onmessage = ev => {
       let m; try { m = JSON.parse(ev.data); } catch (e) { return; }
       if (m.t === 'pong') { const r = performance.now() - m.c; if (r >= 0 && r < 5000) rtt = rtt ? rtt * 0.7 + r * 0.3 : r; return; }
-      if (m.t === 'w') { myId = String(m.id); others.clear(); for (const [id, pr] of m.peers || []) others.set(String(id), freeze(pr || {})); changed(); }
-      else if (m.t === 'u') {
-        for (const [id, f, rm] of m.u || []) {
-          if (id === myId) continue;
-          const n = Object.assign({}, others.get(id) || {}, f || {}); for (const k of rm || []) delete n[k];
-          others.set(String(id), freeze(n));
-        }
-        for (const id of m.l || []) others.delete(id);
+      if (m.t === 's') { onSig(String(m.from), m.d); return; }
+      if (m.t === 'w') {
+        myId = String(m.id); others.clear(); fq.clear();
+        for (const [id, pr, sq] of m.peers || []) apply(String(id), pr || {}, +sq || 0);
         changed();
+      } else if (m.t === 'u') {
+        let any = false;
+        for (const [id, f, rm, sq] of m.u || []) {
+          const sid = String(id); if (sid === myId) continue;
+          const g = Object.assign({}, f || {}); for (const k of rm || []) g[k] = null;
+          if (apply(sid, g, +sq || 0)) any = true;
+        }
+        for (const id of m.l || []) { others.delete(id); fq.delete(id); cool.delete(id); dropLink(id, 'left'); any = true; }
+        if (any) changed();
       }
     };
-    ws.onclose = () => { clearInterval(pingT); const was = open; others.clear(); myId = null; if (was) setOpen(false); changed(); fail(); };
+    ws.onclose = () => {
+      clearInterval(pingT); const was = open; open = false;
+      for (const id of [...links.keys()]) dropLink(id, 'left'); // links belong to this connection's ids
+      others.clear(); fq.clear(); cool.clear(); myId = null; if (was) setOpen(false); changed(); fail();
+    };
   }
   function fail() {
     tries++;
@@ -2055,8 +2183,7 @@ function makeWsRoom(url) {
     presence(patch) {
       for (const k in patch) { if (patch[k] === null) delete mine[k]; else mine[k] = patch[k]; }
       myObj = freeze(JSON.parse(JSON.stringify(mine))); snap = null;
-      const urgent = ['F', 'H', 'K', 'G', 'X', 'D'].some(k => k in patch && JSON.stringify(patch[k]) !== sent[k]);
-      if (urgent) { clearTimeout(flushT); flush(); } else if (!flushT) flushT = setTimeout(flush, 33);
+      flush(P2P_RING.some(k => k in patch && JSON.stringify(patch[k]) !== sent[k]));
       return Promise.resolve();
     },
     peers() {
@@ -2070,6 +2197,23 @@ function makeWsRoom(url) {
     onConnection(cb, onErr) { conn.push(cb); if (onErr) errs.push(onErr); setTimeout(() => cb(open), 0); return () => {}; },
     connected: () => open,
     rtt: () => Math.round(rtt),
+    // direct links: ask for links to these players (the lower id makes the call), read their state, switch them off
+    want(ids) {
+      if (!direct || !open || !myId || !window.RTCPeerConnection) return;
+      const t = performance.now();
+      for (const id of ids) {
+        if (links.has(id) || !(myId < id) || links.size >= P2P_MAX || !others.has(id)) continue;
+        const c = cool.get(id); if (c && (c.n >= P2P_WAIT.length || t < c.until)) continue;
+        startLink(id, true);
+      }
+    },
+    links() { const o = {}; for (const [id, L] of links) o[id] = { open: L.open, rtt: Math.round(L.rtt) }; return o; },
+    direct: () => { let n = 0; for (const L of links.values()) if (L.open) n++; return n; },
+    setDirect(on) {
+      on = !!on && !!window.RTCPeerConnection; if (on === direct) return; direct = on;
+      if (!on) for (const id of [...links.keys()]) dropLink(id, 'off');
+      else { cool.clear(); for (const id of others.keys()) sig(id, { hi: 1 }); }
+    },
   };
   connect();
   return room;
@@ -2077,7 +2221,8 @@ function makeWsRoom(url) {
 function wsUrl() { return /^https?:$/.test(location.protocol) && location.host ? (location.protocol === 'https:' ? 'wss://' : 'ws://') + location.host + '/ws' : null; }
 // ---- net.js
 // ===== net: presence-only realtime sync (works for every viewer, no event permissions needed) =====
-const NET = { last: new Map(), off: new Map(), seenObj: new Map(), q: new Map(), lastPub: 0, leaderId: null, lobbyAt: 0, enc: new TextEncoder(), dropT: 0, urgent: false };
+const NET = { last: new Map(), off: new Map(), seenObj: new Map(), q: new Map(), lk: new Map(), lastPub: 0, leaderId: null, lobbyAt: 0, enc: new TextEncoder(), dropT: 0, urgent: false, lobT: 0,
+  buf: [1.0, 1.35, 6, 25], smooth: 8 }; // others are drawn this far in the past: update interval x a + jitter x b + c ms (at least d); then eased over ~smooth ms
 const RING = { F: 10, H: 12, K: 6, C: 3, G: 4, X: 4, D: 12 };
 const MODES = ['팀 데스매치', '개인전'];
 const BOT_NAMES = ['AI 이리', 'AI 송골매', 'AI 담비', 'AI 수달', 'AI 너구리', 'AI 올빼미', 'AI 들소', 'AI 고라니', 'AI 오소리', 'AI 삵'];
@@ -2098,12 +2243,14 @@ async function connectRoom() {
     if (c) { G.online = true; setNetStatus(true); publish(true); }
     else NET.dropT = setTimeout(() => { G.online = false; setNetStatus(false); }, 2500);
   }, () => { clearTimeout(NET.dropT); G.online = false; G.room = null; setNetStatus(false); });
-  room.onPeers(() => lobbyList(), () => {});
+  if (room.setDirect) room.setDirect(S.p2p !== false);
+  room.onPeers(() => { if (!NET.lobT) NET.lobT = setTimeout(() => { NET.lobT = 0; lobbyList(); }, 250); }, () => {}); // updates come dozens of times a second: redraw the lobby list a few times a second
 }
 function publish(force) {
   if (!G.room || !G.online) return;
   const t = now(), inGame = G.mode === 'play';
-  if (!force && !(inGame && NET.urgent) && t - NET.lastPub < (inGame ? 33 : 1000)) return;
+  const nd = inGame && G.room.direct ? G.room.direct() : 0, fast = nd > 0 && nd <= 6; // direct links take every frame (up to 60 a second, up to 6 links); the server copy stays at 30
+  if (!force && !(inGame && NET.urgent) && t - NET.lastPub < (inGame ? (fast ? 15 : 33) : 1000)) return;
   NET.urgent = false;
   NET.lastPub = t;
   const m = G.me, pr = { v: 1, n: m.name, ch: S.ch, st: inGame ? (m.alive ? 1 : 2) : 0, j: m.join, ts: Math.round(t) };
@@ -2139,10 +2286,14 @@ function syncNet() {
   const was = G.leader; G.leader = !lead;
   if (G.leader && !was) takeOverBots();
   if (!G.leader && was) dropBots();
+  if (G.room && G.room.want) G.room.want(G.mode === 'play' && S.p2p !== false ? peers.map(p => p.peer) : []);
+  const LK = G.room && G.room.links ? G.room.links() : null;
   const t = now(), seen = new Set(), seenBots = new Set();
   for (const p of peers) {
     seen.add(p.peer);
     const pr = p.presence;
+    const dl = !!(LK && LK[p.peer] && LK[p.peer].open); // switching between direct and server: measure the link afresh
+    if (NET.lk.get(p.peer) !== dl) { if (NET.lk.has(p.peer)) { NET.off.delete(p.peer); NET.q.delete(p.peer); } NET.lk.set(p.peer, dl); }
     if (NET.seenObj.get(p.peer) === pr) { if (p === lead) for (const b of pr.B || []) seenBots.add(b[0]); continue; }
     NET.seenObj.set(p.peer, pr);
     const sm = t - (+pr.ts || 0); let off = NET.off.get(p.peer);
@@ -2196,6 +2347,7 @@ function readEvents(p, pr) {
   all.sort((a, b) => a[1][0] - b[1][0]);
   for (const [k, ev] of all) {
     if (ev[0] <= last) continue; last = ev[0];
+    if (NET.evlog) NET.evlog.push([p.peer, k, ev[0], Date.now()]); // tests only
     const fix = id => id === '.' ? p.peer : typeof id === 'string' ? id.slice(0, 40) : '';
     try {
       if (k === 'F') remoteFire(fix(ev[1]), clamp(+ev[2] || 0, 0, WEAPONS.length - 1), +ev[3] || 0, +ev[4] || 0, clamp(+ev[5] || 0, 0, 300));
@@ -2329,14 +2481,14 @@ function retag(e) { R.scene.remove(e.tag); e.tag.material.map.dispose(); e.tag.m
 function removeEnt(id) {
   const e = G.ents.get(id); if (!e) return;
   R.scene.remove(e.model); R.scene.remove(e.tag); e.tag.material.map.dispose(); e.tag.material.dispose();
-  G.ents.delete(id); NET.last.delete(id); NET.off.delete(id); NET.seenObj.delete(id);
+  G.ents.delete(id); NET.last.delete(id); NET.off.delete(id); NET.seenObj.delete(id); NET.q.delete(id); NET.lk.delete(id);
 }
 function interpEnts(dt) {
   const tn = now();
   for (const e of G.ents.values()) {
     if (!e.local) {
       const s = e.snaps, q = NET.q.get(e.src) || { iv: 40, jit: 20 };
-      const delay = clamp(q.iv * 1.6 + q.jit * 1.5 + 12, 55, 220); e.idelay = delay;
+      const B = NET.buf, delay = clamp(q.iv * B[0] + q.jit * B[1] + B[2], B[3], 220); e.idelay = delay;
       const rt = tn - delay;
       if (s.length) {
         while (s.length >= 3 && s[1].t <= rt) s.shift();
@@ -2348,7 +2500,7 @@ function interpEnts(dt) {
           if (rt <= b.t) { const k = clamp((rt - a.t) / span, 0, 1); x = lerp(a.x, b.x, k); y = lerp(a.y, b.y, k); z = lerp(a.z, b.z, k); yaw = a.yaw + angDiff(a.yaw, b.yaw) * k; pitch = lerp(a.pitch, b.pitch, k); }
           else { const ex = Math.min(rt - b.t, 120); x = b.x + vx * ex; y = b.y + Math.max(0, vy) * ex; z = b.z + vz * ex; yaw = b.yaw; pitch = b.pitch; } // late data: keep moving briefly
         }
-        const jump = Math.hypot(x - e.rx, z - e.rz), sm = jump < 1.5 && e.ry > -40 ? Math.min(1, dt * 25) : 1;
+        const jump = Math.hypot(x - e.rx, z - e.rz), sm = jump < 1.5 && e.ry > -40 ? 1 - Math.exp(-dt * 1000 / NET.smooth) : 1;
         e.rx = lerp(e.rx, x, sm); e.ry = lerp(e.ry, y, sm); e.rz = lerp(e.rz, z, sm); e.ryaw = yaw; e.rpitch = pitch;
         e.speed = lerp(e.speed, Math.min(spd, 9), Math.min(1, dt * 8));
       }
@@ -3035,6 +3187,11 @@ function setNetStatus(on) {
   $('net').textContent = on ? '● 온라인' + (myPing() ? ` · ${myPing()}ms` : '') : '○ 연습';
   lobbyList();
 }
+function directInfo() { // players in my game that I reach directly, and the average round trip to them
+  const L = G.room && G.room.links && G.online && G.mode === 'play' ? G.room.links() : null; if (!L) return null;
+  const ids = gamePeers().map(p => p.peer), on = ids.filter(id => L[id] && L[id].open);
+  return { n: ids.length, d: on.length, rtt: on.length ? Math.round(on.reduce((a, id) => a + L[id].rtt, 0) / on.length) : 0, L };
+}
 function lobbyList() {
   const box = $('plist'), counts = [0, 0, 0, 0], rows = [];
   if (G.room) for (const p of G.room.peers()) {
@@ -3047,6 +3204,9 @@ function lobbyList() {
   const cm = G.mode === 'play' ? -1 : channelMap();
   const cmd = G.mode === 'play' ? -1 : channelMode();
   $('mapnote').textContent = cm >= 0 ? `채널 ${S.ch}은 지금 ${MAPS[cm].name} · ${MODES[cmd >= 0 ? cmd : 0]} 경기 중이라 그 경기로 들어가요.` : '이 채널에 먼저 들어가면 고른 맵과 모드로 경기가 시작돼요.';
+  const sig = JSON.stringify(rows.slice(0, 30)) + (G.room ? 'r' : '') + inClaude(); // redraw only when the list changes, so rows fade in once
+  if (sig === lobbyList.sig) return;
+  lobbyList.sig = sig;
   box.textContent = '';
   if (!rows.length) { box.append(el('div', 'note', !G.room ? '실시간 연결이 없는 화면이에요. 봇과 연습할 수 있어요.' : inClaude() ? '아직 아무도 없어요. 공유 버튼으로 친구를 초대해 보세요.' : '아직 아무도 없어요. 링크 복사 버튼으로 친구를 불러 보세요.')); return; }
   for (const [n, s, tm, me] of rows.slice(0, 30)) {
@@ -3062,7 +3222,8 @@ function initLobbyUI() {
     b.addEventListener('click', () => { S[key] = +b.dataset[attr]; saveS(); AU.init(); AU.ui(); document.querySelectorAll(`#${id} button`).forEach(x => x.classList.toggle('on', x === b)); fn && fn(); });
   });
   seg('teamseg', 'team', 't'); seg('chseg', 'ch', 'c', () => publish(true)); seg('qseg', 'q', 'q', applyQuality);
-  const sens = $('sens'), vol = $('vol'), bots = $('bots'), dn = $('dnset'), kc = $('kcset');
+  const sens = $('sens'), vol = $('vol'), bots = $('bots'), dn = $('dnset'), kc = $('kcset'), p2 = $('p2pset');
+  if (p2) { p2.checked = S.p2p !== false; p2.addEventListener('change', () => { S.p2p = p2.checked; saveS(); if (G.room && G.room.setDirect) G.room.setDirect(S.p2p); }); }
   sens.value = S.sens; vol.value = S.vol; bots.checked = S.bots; dn.checked = S.dn !== false; kc.checked = S.kc !== false;
   dn.addEventListener('change', () => { S.dn = dn.checked; saveS(); }); kc.addEventListener('change', () => { S.kc = kc.checked; saveS(); });
   sens.addEventListener('input', () => { S.sens = +sens.value; saveS(); });
@@ -3236,13 +3397,15 @@ function showMenu(on) { show('menu', on); if (on) { show('sb', false); IN.fire =
 function showLockHint() { if (G.mode === 'play') show('lock', true); }
 function showSB(on) { G.sbOn = on; show('sb', on); if (on) renderSB(); }
 function renderSB() {
-  const box = $('sbin'), list = [{ n: G.me.name, t: G.me.team, k: G.me.k, d: G.me.d, me: 1, pg: myPing() }];
-  for (const e of G.ents.values()) list.push({ n: e.name, t: e.team, k: e.k, d: e.d, ai: e.kind === 'b', pg: e.pg });
+  const box = $('sbin'), list = [{ n: G.me.name, t: G.me.team, k: G.me.k, d: G.me.d, me: 1, pg: myPing() }], di = directInfo();
+  for (const e of G.ents.values()) { const l = di && e.kind === 'p' && di.L[e.id]; list.push({ n: e.name, t: e.team, k: e.k, d: e.d, ai: e.kind === 'b', pg: e.pg, dl: l && l.open ? l.rtt : -1 }); }
   box.textContent = ''; box.classList.toggle('ffa', isFFA());
   const head = () => { const hd = el('div', 'sr hd'); hd.append(el('span', '', '이름'), el('span', '', '킬'), el('span', '', '데스'), el('span', '', '핑')); return hd; };
   const row = (p, rank) => {
     const r = el('div', 'sr' + (p.me ? ' me' : '')), n = el('span', '', (rank ? rank + '. ' : '') + p.n); if (p.ai) n.append(el('span', 'ai', 'AI'));
-    r.append(n, el('span', '', String(p.k)), el('span', '', String(p.d)), el('span', '', p.ai || !p.pg ? '-' : String(p.pg))); return r;
+    const pg = el('span', '', p.ai || !p.pg ? '-' : String(p.pg));
+    if (p.dl >= 0) { pg.textContent = String(p.dl); pg.prepend(el('i', 'dt', '직접')); pg.title = '나와 직접 연결된 상대예요 · 왕복 지연'; }
+    r.append(n, el('span', '', String(p.k)), el('span', '', String(p.d)), pg); return r;
   };
   if (isFFA()) {
     const c = el('div', 't2'), h = el('h4'); h.append(el('span', '', '개인전'), el('span', '', `목표 ${GOAL_FFA}킬`)); c.append(h, head());
@@ -3398,6 +3561,8 @@ function hudUpdate(dt) {
     if (G.sbOn) renderSB();
     if (G.match.ph === 1) updateVotes();
     $('net').textContent = G.online ? '● 온라인' + (myPing() ? ` · ${myPing()}ms` : '') : '○ 연습';
+    const di = directInfo(), nd = $('netd'); nd.classList.toggle('on', !!(di && di.d));
+    if (di && di.d) nd.textContent = `직접 연결 ${di.d}/${di.n}명 · ${di.rtt}ms`;
   }
   drawRadar();
 }
