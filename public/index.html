@@ -2020,9 +2020,10 @@ function updateMe(dt) {
 // sender's update counter q), so a direct packet that gets lost is filled in by the server copy.
 const inClaude = () => !!(window.claude && window.claude.use);
 const P2P_ICE = [{ urls: ['stun:stun.l.google.com:19302', 'stun:stun1.l.google.com:19302'] }, { urls: 'stun:stun.cloudflare.com:3478' }];
-const P2P_MAX = 12, P2P_RING = ['F', 'H', 'K', 'G', 'X', 'D'], P2P_KEY = /^[A-Za-z_][A-Za-z0-9_]{0,15}$/, P2P_WAIT = [3000, 10000, 30000, 90000];
+const P2P_MAX = 12, P2P_RING = ['F', 'H', 'K', 'G', 'X', 'D'], P2P_KEY = /^[A-Za-z_][A-Za-z0-9_]{0,15}$/, P2P_WAIT = [3000, 8000, 20000, 30000]; // retry gaps; after that every 30 s for as long as both are in the game
 function makeWsRoom(url) {
-  const others = new Map(), fq = new Map(), conn = [], errs = [], pcb = [], links = new Map(), cool = new Map();
+  const others = new Map(), fq = new Map(), conn = [], errs = [], pcb = [], links = new Map(), cool = new Map(), reason = new Map(), nudge = new Map();
+  let wantIds = [];
   let ws = null, myId = null, mine = {}, myObj = Object.freeze({}), sent = {}, dsent = {}, ringAt = {}, snap = null, open = false, everOpen = false;
   let srvT = 0, lastSrv = 0, q = 0, tries = 0, rtt = 0, pingT = 0, direct = !!window.RTCPeerConnection;
   const freeze = o => { if (o && typeof o === 'object' && !Object.isFrozen(o)) { for (const v of Object.values(o)) freeze(v); Object.freeze(o); } return o; };
@@ -2072,15 +2073,16 @@ function makeWsRoom(url) {
   function startLink(id, init) {
     dropLink(id, 'swap');
     let pc; try { pc = new RTCPeerConnection({ iceServers: P2P_ICE }); } catch (e) { direct = false; return null; }
-    const L = { id, pc, dc: null, open: false, init, rtt: 0, last: 0, pend: [], to: 0 };
+    const L = { id, pc, dc: null, open: false, init, rtt: 0, last: 0, pend: [], to: 0, rc: 0, ice: '' };
+    reason.set(id, 'try');
     links.set(id, L);
     pc.onicecandidate = e => { if (e.candidate && links.get(id) === L) sig(id, { c: e.candidate.toJSON ? e.candidate.toJSON() : e.candidate }); };
-    pc.onconnectionstatechange = pc.oniceconnectionstatechange = () => { if ((pc.connectionState === 'failed' || pc.iceConnectionState === 'failed') && links.get(id) === L) dropLink(id, 'fail'); };
+    pc.onconnectionstatechange = pc.oniceconnectionstatechange = () => { if ((pc.connectionState === 'failed' || pc.iceConnectionState === 'failed') && links.get(id) === L) { L.ice = 'failed'; dropLink(id, 'fail'); } };
     const use = dc => {
       L.dc = dc;
       dc.onopen = () => {
         if (links.get(id) !== L) return;
-        L.open = true; L.last = performance.now(); clearTimeout(L.to); cool.delete(id);
+        L.open = true; L.last = performance.now(); clearTimeout(L.to); cool.delete(id); reason.set(id, 'open');
         try { dc.send(JSON.stringify({ q, f: mine })); dc.send(JSON.stringify({ pi: performance.now() })); } catch (e) {}
         changed();
       };
@@ -2099,15 +2101,16 @@ function makeWsRoom(url) {
     links.delete(id); clearTimeout(L.to);
     try { if (L.dc) L.dc.close(); } catch (e) {} try { L.pc.close(); } catch (e) {}
     if (why === 'fail' || why === 'off') sig(id, why === 'off' ? { bye: 1, no: 1 } : { bye: 1 });
+    if (why !== 'swap') reason.set(id, why === 'no' || why === 'off' ? 'off' : L.open ? 'lost' : L.ice === 'failed' || L.rc ? 'blocked' : 'noreply');
     if (L.init && (why === 'fail' || why === 'bye' || why === 'no')) { // try again later, a few times
-      const c = cool.get(id) || { n: 0, until: 0 }; c.n = why === 'no' ? P2P_WAIT.length : c.n + 1;
+      const c = cool.get(id) || { n: 0, until: 0, stop: false }; c.n++; c.stop = why === 'no';
       c.until = performance.now() + P2P_WAIT[Math.min(c.n - 1, P2P_WAIT.length - 1)]; cool.set(id, c);
     }
     if (L.open) changed();
   }
   function onSig(from, d) {
     if (!d || typeof d !== 'object') return;
-    if (d.bye) { if (links.has(from)) dropLink(from, d.no ? 'no' : 'bye'); else if (d.no && myId < from) cool.set(from, { n: P2P_WAIT.length, until: 0 }); return; }
+    if (d.bye) { if (links.has(from)) dropLink(from, d.no ? 'no' : 'bye'); else if (d.no && myId < from) cool.set(from, { n: 1, until: 0, stop: true }); return; }
     if (d.hi) { cool.delete(from); return; } // they switched direct links back on: we may call them again
     if (!direct || !window.RTCPeerConnection) { if (d.s && d.s.type === 'offer') sig(from, { bye: 1, no: 1 }); return; }
     if (d.s && d.s.type === 'offer' && typeof d.s.sdp === 'string') {
@@ -2120,7 +2123,7 @@ function makeWsRoom(url) {
       L.pc.setRemoteDescription(d.s).then(() => { for (const c of L.pend.splice(0)) L.pc.addIceCandidate(c).catch(() => {}); }).catch(() => dropLink(from, 'fail'));
     } else if (d.c && typeof d.c === 'object') {
       const L = links.get(from); if (!L) return;
-      if (L.pc.remoteDescription) L.pc.addIceCandidate(d.c).catch(() => {}); else if (L.pend.length < 40) L.pend.push(d.c);
+      L.rc++; if (L.pc.remoteDescription) L.pc.addIceCandidate(d.c).catch(() => {}); else if (L.pend.length < 40) L.pend.push(d.c);
     }
   }
   function onDirect(L, data) {
@@ -2133,8 +2136,9 @@ function makeWsRoom(url) {
     if (!Number.isSafeInteger(m.q) || !m.f || typeof m.f !== 'object' || Array.isArray(m.f) || Object.keys(m.f).length > 32) return;
     if (apply(L.id, m.f, m.q)) changed();
   }
-  setInterval(() => { // keep links alive, measure them, drop ones that went quiet
+  setInterval(() => { // keep links alive, measure them, drop ones that went quiet; keep trying wanted links even when this tab is in the background
     const t = performance.now();
+    room.want(wantIds, true);
     for (const L of [...links.values()]) {
       if (!L.open) continue;
       if (t - L.last > 4500) { dropLink(L.id, 'fail'); continue; }
@@ -2198,16 +2202,22 @@ function makeWsRoom(url) {
     connected: () => open,
     rtt: () => Math.round(rtt),
     // direct links: ask for links to these players (the lower id makes the call), read their state, switch them off
-    want(ids) {
+    want(ids, tick) {
+      if (!tick) wantIds = ids;
       if (!direct || !open || !myId || !window.RTCPeerConnection) return;
       const t = performance.now();
       for (const id of ids) {
-        if (links.has(id) || !(myId < id) || links.size >= P2P_MAX || !others.has(id)) continue;
-        const c = cool.get(id); if (c && (c.n >= P2P_WAIT.length || t < c.until)) continue;
+        if (links.has(id) || links.size >= P2P_MAX || !others.has(id)) continue;
+        if (!(myId < id)) { // the other side makes the call: if nothing has come for a while, ask them to try again
+          const nd = nudge.get(id); if (!nd) nudge.set(id, t); else if (t - nd > 12000) { nudge.set(id, t); sig(id, { hi: 1 }); }
+          continue;
+        }
+        const c = cool.get(id); if (c && (c.stop || t < c.until)) continue;
         startLink(id, true);
       }
     },
     links() { const o = {}; for (const [id, L] of links) o[id] = { open: L.open, rtt: Math.round(L.rtt) }; return o; },
+    linkWhy: id => reason.get(id) || (links.has(id) ? 'try' : ''), // try | noreply | blocked | lost | off
     direct: () => { let n = 0; for (const L of links.values()) if (L.open) n++; return n; },
     setDirect(on) {
       on = !!on && !!window.RTCPeerConnection; if (on === direct) return; direct = on;
@@ -3190,7 +3200,9 @@ function setNetStatus(on) {
 function directInfo() { // players in my game that I reach directly, and the average round trip to them
   const L = G.room && G.room.links && G.online && G.mode === 'play' ? G.room.links() : null; if (!L) return null;
   const ids = gamePeers().map(p => p.peer), on = ids.filter(id => L[id] && L[id].open);
-  return { n: ids.length, d: on.length, rtt: on.length ? Math.round(on.reduce((a, id) => a + L[id].rtt, 0) / on.length) : 0, L };
+  const W = { try: '연결 시도 중', noreply: '상대 응답 없음 · 다시 시도', blocked: '네트워크가 막음 · 다시 시도', lost: '끊김 · 다시 시도', off: '상대가 꺼 둠' };
+  const off = ids.find(id => !(L[id] && L[id].open)), w = off && G.room.linkWhy ? W[G.room.linkWhy(off)] || '연결 시도 중' : '';
+  return { n: ids.length, d: on.length, rtt: on.length ? Math.round(on.reduce((a, id) => a + L[id].rtt, 0) / on.length) : 0, L, why: w };
 }
 function lobbyList() {
   const box = $('plist'), counts = [0, 0, 0, 0], rows = [];
@@ -3563,7 +3575,7 @@ function hudUpdate(dt) {
     $('net').textContent = G.online ? '● 온라인' + (myPing() ? ` · ${myPing()}ms` : '') : '○ 연습';
     const di = directInfo(), nd = $('netd'), show = !!(di && di.n && S.p2p !== false); // other players in my game: say whether we reach them directly
     nd.classList.toggle('on', show); nd.classList.toggle('off', show && !di.d);
-    if (show) nd.textContent = di.d ? `직접 연결 ${di.d}/${di.n}명 · ${di.rtt}ms` : `직접 연결 0/${di.n}명 · 서버 경유`;
+    if (show) nd.textContent = di.d ? `직접 연결 ${di.d}/${di.n}명 · ${di.rtt}ms` : `직접 연결 0/${di.n}명 · 서버 경유` + (di.why ? ` (${di.why})` : '');
   }
   drawRadar();
 }
