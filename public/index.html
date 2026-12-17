@@ -4,13 +4,13 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
 <title>Frostline 설원 기지</title>
-<meta name="claude:search" content="Frostline is a browser 3D first-person shooter where players join a red or blue team and fight a team deathmatch on a snowy base, a desert village or a rainy night harbor. Friends viewing the page play together live, and AI bots fill empty slots. It has nine guns to pick from, including a shotgun, SMG, machine gun and sniper rifle, map voting, a radar minimap, kill feed, scoreboard, chat and touch controls, in the style of online military FPS games.">
+<meta name="claude:search" content="Frostline is a browser 3D first-person shooter with team deathmatch and free-for-all on a snowy base, a desert village or a rainy night harbor. Friends viewing the page play together live, and AI bots fill empty slots. It has 29 guns to pick from with their damage, fire rate and other stats shown as numbers, including rifles, burst rifles, SMGs, pump, semi-auto, automatic and double-barrel shotguns, machine guns, lever-action and anti-materiel rifles and pistols, plus a knife and grenades, map and mode voting, a radar minimap, kill feed, scoreboard, chat and touch controls, in the style of online military FPS games.">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ccircle cx='32' cy='32' r='22' fill='none' stroke='%23e5322d' stroke-width='6'/%3E%3Cpath d='M32 2v18M32 44v18M2 32h18M44 32h18' stroke='%230f1720' stroke-width='6'/%3E%3C/svg%3E">
 <!--web-->
-<meta name="description" content="링크 하나로 친구와 바로 하는 3D 팀 데스매치 FPS. 설원 기지·사막 마을·야간 항구에서 총 9종 중 골라 싸우고, 빈자리는 AI 봇이 채워요.">
+<meta name="description" content="링크 하나로 친구와 바로 하는 3D FPS. 팀 데스매치와 개인전, 맵 3개, 총 29종 중 골라 싸우고, 빈자리는 AI 봇이 채워요.">
 <meta property="og:type" content="website">
 <meta property="og:title" content="Frostline 설원 기지 · 3D 팀 데스매치">
-<meta property="og:description" content="링크만 열면 바로 친구와 함께 하는 브라우저 FPS. 맵 3개, 총 9종, 빈자리는 AI 봇이 채워요.">
+<meta property="og:description" content="링크만 열면 바로 친구와 함께 하는 브라우저 FPS. 팀 데스매치·개인전, 맵 3개, 총 29종, 빈자리는 AI 봇이 채워요.">
 <meta property="og:image" content="%ORIGIN%/og.jpg">
 <meta property="og:url" content="%ORIGIN%/">
 <meta name="twitter:card" content="summary_large_image">
@@ -79,6 +79,9 @@ button{cursor:pointer}
 #slots{display:flex;gap:4px;justify-content:flex-end;margin-top:4px}
 #slots span{font:700 12px var(--num);padding:1px 7px;background:rgba(14,22,28,.5);border-radius:3px;opacity:.6;transition:opacity .2s,background .2s}
 #slots span.on{opacity:1;background:rgba(255,255,255,.25)}
+#dnums{position:fixed;inset:0;pointer-events:none;z-index:6;overflow:hidden}.dn{position:absolute;left:0;top:0;will-change:transform,opacity}
+.dn span{display:block;transform:translate(-50%,-50%);font:800 19px var(--num);color:#fff;text-shadow:0 1px 3px rgba(0,0,0,.85),0 0 2px #000;white-space:nowrap;animation:dnpop .28s ease-out}
+.dn.hs span{color:#ffd36b;font-size:22px}@keyframes dnpop{from{transform:translate(-50%,-50%) scale(1.6);opacity:.3}}
 #nades{animation:fin .4s ease both}#nadec{display:inline-block}#score .r,#score .b{transition:background .3s}
 .touch #nades small{display:none}#nades{display:flex;gap:5px;justify-content:flex-end;align-items:center;margin-top:5px;font:700 16px var(--num)}#nades svg{height:15px;width:auto;fill:#fff}#nades small{font:700 11px var(--num);opacity:.7}
 #score.ffa .r{background:#46525c}#score.ffa .b{background:#b8891c}#score.ffa .r::before,#score.ffa .b::before{display:block;font:600 10px var(--kr);opacity:.85}#score.ffa .r::before{content:"나"}#score.ffa .b::before{content:"1위"}
@@ -106,7 +109,7 @@ button{cursor:pointer}
   <div id="score"><div class="r" id="sr">0</div><div class="goal"><span id="sgoal">40</span><small>목표 처치</small></div><div class="b" id="sbl">0</div></div>
   <div id="kf"></div>
   <div id="xh"><i class="u"></i><i class="d"></i><i class="l"></i><i class="r"></i><i class="c"></i></div>
-  <div id="hm"><i style="transform:rotate(45deg)"></i><i style="transform:rotate(135deg)"></i><i style="transform:rotate(225deg)"></i><i style="transform:rotate(315deg)"></i></div>
+  <div id="dnums"></div><div id="hm"><i style="transform:rotate(45deg)"></i><i style="transform:rotate(135deg)"></i><i style="transform:rotate(225deg)"></i><i style="transform:rotate(315deg)"></i></div>
   <div id="aimname"></div>
   <div id="dmg"></div>
   <div id="reload" class="fade">재장전 중…</div>
@@ -199,6 +202,38 @@ button{cursor:pointer}
 #mapnote{margin-top:4px}
 .dlg.wide{width:min(780px,95vw);max-height:94vh;overflow:auto}
 .wgrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+#loadout .dlg{gap:10px}#loadout .dlg.wide{width:min(920px,96vw)}.lnm b{white-space:normal}.lslots{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.lslot{display:flex;flex-direction:column;align-items:flex-start;gap:1px;padding:8px 12px;border:2px solid #c8d3da;border-radius:10px;background:rgba(255,255,255,.7);color:var(--ink);text-align:left;transition:border-color .2s,background .2s,box-shadow .2s}
+.lslot small{font:700 11px var(--kr);color:var(--mute)}.lslot b{font:700 15px var(--kr)}
+.lslot.on{border-color:var(--red);background:#fff;box-shadow:0 0 0 3px rgba(229,50,45,.15)}
+.lchips{display:flex;flex-wrap:wrap;gap:6px}
+.lchip{height:30px;padding:0 12px;border:2px solid #c8d3da;border-radius:15px;background:#fff;color:var(--ink);font:700 12px var(--kr);transition:background .2s,border-color .2s,color .2s;animation:fin .3s ease both}
+.lchip.on{background:var(--ink);border-color:var(--ink);color:#fff}
+.lbody{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:10px;align-items:start}
+.llist{position:relative;display:flex;flex-direction:column;gap:4px;max-height:min(56vh,470px);overflow:auto;padding:0 2px 2px 0}
+.lrow{display:grid;grid-template-columns:70px minmax(0,1fr) 52px 42px 38px 32px;align-items:center;gap:6px;padding:6px 8px;border:2px solid #dbe3e8;border-radius:9px;background:rgba(255,255,255,.78);color:var(--ink);text-align:left;animation:fin .3s ease both;transition:border-color .2s,background .2s}
+.lrow:hover{background:#fff}.lrow.on{border-color:var(--red);background:#fff}
+.lrow.lhd{position:sticky;top:0;z-index:1;padding:2px 10px;border:0;background:rgba(236,241,244,.96);font:700 11px var(--kr);color:var(--mute);animation:none}
+.lic{display:flex;align-items:center;justify-content:center;height:22px}.lic svg{max-height:22px;max-width:100%;width:auto;fill:var(--ink)}
+.lnm b{display:block;font:700 13px var(--kr);line-height:1.25}.lnm small{font:600 11px var(--kr);color:var(--mute)}
+.lrow .n{font:700 13px var(--num);text-align:right;white-space:nowrap}.lrow.lhd .n{font:700 11px var(--kr)}
+.ldet{position:sticky;top:0}
+.ldin{border:2px solid #dbe3e8;border-radius:10px;background:#fff;padding:12px 14px;animation:fin .25s ease both}
+.ldtop{display:flex;gap:12px;align-items:center}.ldtop .lic{flex:0 0 120px;height:40px}.ldtop .lic svg{max-height:40px}
+.ldtop h3{margin:0;font:800 18px var(--kr)}.ldtop p{margin:2px 0 0;font:600 11.5px var(--kr);color:var(--mute)}
+.ldin .ds{margin:8px 0 6px;font:600 12.5px var(--kr);color:#41505a}
+.lst{display:grid;grid-template-columns:1fr 1fr;gap:0 14px}
+.lst div{display:flex;justify-content:space-between;align-items:baseline;gap:6px;padding:5px 0;border-bottom:1px solid #edf1f4}
+.lst span{font:600 12px var(--kr);color:var(--mute);white-space:nowrap}.lst b{font:700 15px var(--num);text-align:right}
+.lst b small{display:block;font:600 10px var(--kr);color:var(--mute)}
+.lnote{margin:8px 0 0;font:600 10.5px var(--kr);color:var(--mute)}
+@media (max-width:700px){.lbody{grid-template-columns:1fr}.ldet{order:-1;position:static}.llist{max-height:44vh}.lrow{grid-template-columns:58px minmax(0,1fr) 50px 40px 30px}.lrow .hk{display:none}
+  .lst{grid-template-columns:repeat(3,minmax(0,1fr));gap:0 10px}.lst div{flex-direction:column;align-items:flex-start;gap:0}.lst b{text-align:left}.ldin .ds,.lnote{display:none}.ldtop .lic{flex-basis:90px;height:30px}}
+@media (max-height:500px){#loadout .dlg{padding:10px 14px;gap:6px;max-height:98vh}#loadout h2{display:none}
+  .lslot{flex-direction:row;align-items:baseline;gap:8px;padding:4px 10px}.lslot b{font-size:13px}.lchip{height:26px;padding:0 10px;font-size:11px}
+  .llist,.ldet{max-height:calc(98vh - 140px)}.ldet{overflow:auto}.lrow{padding:3px 8px}.lnm small{display:none}
+  .ldin{padding:8px 10px}.ldtop .lic{flex-basis:80px;height:26px}.ldtop h3{font-size:15px}.ldin .ds,.lnote{display:none}.lst div{padding:3px 0}.lst b{font-size:13px}
+  #loadok{height:38px;font-size:15px}}
 .wcard{display:flex;flex-direction:column;gap:4px;padding:8px 10px;border:2px solid #c8d3da;border-radius:10px;background:rgba(255,255,255,.75);color:var(--ink);text-align:left;transition:border-color .2s,background .2s,transform .15s}
 .wcard:hover{background:#fff;transform:translateY(-1px)}.wcard.on{border-color:var(--red);background:#fff;box-shadow:0 0 0 3px rgba(229,50,45,.18)}
 .wcard svg{height:22px;width:auto;max-width:100%;fill:var(--ink);align-self:flex-start}
@@ -276,13 +311,14 @@ body.touch #chat{bottom:84px}
   <label>효과음 볼륨 <input type="range" id="vol" min="0" max="1" step="0.05" value="0.7"></label>
   <label>그래픽 품질<div class="seg" id="qseg"><button data-q="0">낮음</button><button data-q="1" class="on">보통</button><button data-q="2">높음</button></div></label>
   <label class="chk"><input type="checkbox" id="bots" checked> 빈자리를 AI 봇으로 채우기 (방장 기준)</label>
+  <label class="chk"><input type="checkbox" id="dnset" checked> 맞힌 적 위에 피해 숫자 표시</label>
   <button class="big" id="setok">닫기</button>
 </div></div>
 
 <div id="help" class="screen fade"><div class="dlg pan stag">
   <h2>조작법</h2>
-  <div class="keys"><b>WASD</b><span>이동</span><b>마우스</b><span>조준 · 좌클릭 사격</span><b>우클릭</b><span>정조준 / 저격 스코프</span><b>R</b><span>재장전</span><b>1 2 · Q · 휠</b><span>주무기 / 보조무기 바꾸기</span><b>B</b><span>무기 선택 (부활 직후엔 바로 적용)</span><b>V</b><span>칼 (등 뒤에서 찌르면 한 방)</span><b>G</b><span>수류탄 (목숨당 2개)</span><b>Space</b><span>점프</span><b>Shift</b><span>달리기</span><b>C / Ctrl</b><span>앉기</span><b>Tab</b><span>점수판</span><b>Enter</b><span>채팅</span><b>Esc</b><span>메뉴</span></div>
-  <div class="note">휴대폰에서는 왼쪽 스틱으로 이동하고 오른쪽 화면을 끌어 조준해요. 머리를 맞히면 피해가 크게 들어갑니다. 먼저 40킬을 하거나 8분이 지났을 때 앞선 팀이 이기고, 경기가 끝나면 다음 맵을 투표로 정해요.</div>
+  <div class="keys"><b>WASD</b><span>이동</span><b>마우스</b><span>조준 · 좌클릭 사격</span><b>우클릭</b><span>정조준 / 저격 스코프</span><b>R</b><span>재장전</span><b>1 2 · Q · 휠</b><span>주무기 / 보조무기 바꾸기</span><b>B</b><span>무기 선택 (총 29종 · 부활 직후엔 바로 적용)</span><b>V</b><span>칼 (등 뒤에서 찌르면 한 방)</span><b>G</b><span>수류탄 (목숨당 2개)</span><b>Space</b><span>점프</span><b>Shift</b><span>달리기</span><b>C / Ctrl</b><span>앉기</span><b>Tab</b><span>점수판</span><b>Enter</b><span>채팅</span><b>Esc</b><span>메뉴</span></div>
+  <div class="note">휴대폰에서는 왼쪽 스틱으로 이동하고 오른쪽 화면을 끌어 조준해요. 머리를 맞히면 피해가 크게 들어갑니다. 팀 데스매치는 먼저 40킬을 하거나 8분이 지났을 때 앞선 팀이, 개인전은 먼저 25킬을 한 사람이 이기고, 경기가 끝나면 다음 맵과 모드를 투표로 정해요.</div>
   <button class="big" id="helpok">닫기</button>
 </div></div>
 
@@ -300,8 +336,9 @@ body.touch #chat{bottom:84px}
 <div id="end" class="screen fade"><div class="box"><h2 id="endt"></h2><p id="ends"></p><p id="endn"></p><p class="vl">다음 맵</p><div id="votes"></div><p class="vl">다음 모드</p><div id="mvotes"></div></div></div>
 <div id="loadout" class="screen fade"><div class="dlg pan wide stag">
   <h2>무기 선택</h2>
-  <div class="lb">주무기</div><div class="wgrid" id="wprim"></div>
-  <div class="lb">보조무기</div><div class="wgrid" id="wsec"></div>
+  <div class="lslots"><button class="lslot on" id="lsP"><small>주무기</small><b id="lsPn"></b></button><button class="lslot" id="lsS"><small>보조무기</small><b id="lsSn"></b></button></div>
+  <div class="lchips" id="lchips"></div>
+  <div class="lbody"><div class="llist" id="llist"></div><div class="ldet" id="ldet"></div></div>
   <button class="big red" id="loadok">이 무기로 출전</button>
 </div></div>
 <div id="lock" class="screen fade"><button id="lockbtn">화면을 클릭하면 다시 조준할 수 있어요</button></div>
@@ -331,7 +368,7 @@ const TEAM_HEX = [0xe5322d, 0x1f6fe0];
 const isTouch = matchMedia('(pointer: coarse)').matches || ('ontouchstart' in window && navigator.maxTouchPoints > 0);
 const CALLS = ['늑대', '매', '여우', '곰', '표범', '독수리', '설표', '살쾡이', '수리', '불곰', '백호', '까마귀'];
 
-const S = { name: '', team: -1, ch: 1, sens: 1, vol: 0.7, q: isTouch ? 0 : 1, bots: true, map: 0, prim: 0, sec: 2, mode: 0 };
+const S = { name: '', team: -1, ch: 1, sens: 1, vol: 0.7, q: isTouch ? 0 : 1, bots: true, map: 0, prim: 0, sec: 2, mode: 0, dn: true };
 try { Object.assign(S, JSON.parse(localStorage.getItem('frostline.v1') || '{}')); } catch (e) {}
 if (!S.name) S.name = CALLS[Math.floor(Math.random() * CALLS.length)] + '-' + String(Math.floor(Math.random() * 90) + 10);
 function saveS() { try { localStorage.setItem('frostline.v1', JSON.stringify(S)); } catch (e) {} }
@@ -371,35 +408,35 @@ const AU = {
     const e = c.createGain(); e.gain.setValueAtTime(0.0001, t); e.gain.exponentialRampToValueAtTime(g, t + 0.004); e.gain.exponentialRampToValueAtTime(0.0001, t + dur);
     o.connect(e); e.connect(dest); o.start(t); o.stop(t + dur + 0.05);
   },
-  shot(kind, dist = 0, pan = 0) {
+  shot(kind, dist = 0, pan = 0, pitch = 1) {
     if (!this.ctx) return; const t = this.ctx.currentTime;
     const g = 1 / (1 + dist * 0.045), far = clamp(dist / 60, 0, 1);
-    const d = this.chain(pan, g);
+    const d = this.chain(pan, g), N = (a, b, f, ...r) => this.noise(a, b, f * pitch, ...r), O = (a, b, f1, f2, ...r) => this.osc(a, b, f1 * pitch, f2 * pitch, ...r);
     if (kind === 1) { // sniper
-      this.noise(t, 0.55, lerp(2600, 900, far), 0.7, 'lowpass', 0.9, d);
-      this.osc(t, 0.3, 120, 38, 'sine', 0.9, d);
-      this.noise(t + 0.02, 0.9, 500, 0.5, 'lowpass', 0.25, d, 0.05);
+      N(t, 0.55, lerp(2600, 900, far), 0.7, 'lowpass', 0.9, d);
+      O(t, 0.3, 120, 38, 'sine', 0.9, d);
+      N(t + 0.02, 0.9, 500, 0.5, 'lowpass', 0.25, d, 0.05);
     } else if (kind === 2) { // pistol
-      this.noise(t, 0.16, lerp(3200, 1200, far), 0.8, 'bandpass', 0.7, d);
-      this.osc(t, 0.08, 220, 70, 'triangle', 0.4, d);
+      N(t, 0.16, lerp(3200, 1200, far), 0.8, 'bandpass', 0.7, d);
+      O(t, 0.08, 220, 70, 'triangle', 0.4, d);
     } else if (kind === 3) { // shotgun
-      this.noise(t, 0.5, lerp(1500, 600, far), 0.5, 'lowpass', 1.0, d);
-      this.osc(t, 0.24, 105, 32, 'sine', 0.95, d);
-      this.noise(t, 0.06, 3200, 1.2, 'bandpass', 0.35, d);
+      N(t, 0.5, lerp(1500, 600, far), 0.5, 'lowpass', 1.0, d);
+      O(t, 0.24, 105, 32, 'sine', 0.95, d);
+      N(t, 0.06, 3200, 1.2, 'bandpass', 0.35, d);
     } else if (kind === 4) { // smg / machine pistol
-      this.noise(t, 0.12, lerp(3000, 1300, far), 0.9, 'bandpass', 0.6, d);
-      this.osc(t, 0.06, 210, 80, 'triangle', 0.32, d);
+      N(t, 0.12, lerp(3000, 1300, far), 0.9, 'bandpass', 0.6, d);
+      O(t, 0.06, 210, 80, 'triangle', 0.32, d);
     } else if (kind === 5) { // lmg
-      this.noise(t, 0.26, lerp(2000, 800, far), 0.6, 'lowpass', 0.82, d);
-      this.osc(t, 0.13, 130, 42, 'sine', 0.72, d);
-      this.noise(t + 0.01, 0.4, 600, 0.6, 'lowpass', 0.16, d, 0.03);
+      N(t, 0.26, lerp(2000, 800, far), 0.6, 'lowpass', 0.82, d);
+      O(t, 0.13, 130, 42, 'sine', 0.72, d);
+      N(t + 0.01, 0.4, 600, 0.6, 'lowpass', 0.16, d, 0.03);
     } else if (kind === 6) { // dmr / revolver
-      this.noise(t, 0.32, lerp(2300, 900, far), 0.8, 'bandpass', 0.85, d);
-      this.osc(t, 0.18, 145, 40, 'sine', 0.8, d);
+      N(t, 0.32, lerp(2300, 900, far), 0.8, 'bandpass', 0.85, d);
+      O(t, 0.18, 145, 40, 'sine', 0.8, d);
     } else { // rifle
-      this.noise(t, 0.2, lerp(2400, 900, far), 0.6, 'lowpass', 0.75, d);
-      this.osc(t, 0.1, 160, 50, 'sine', 0.6, d);
-      this.noise(t + 0.01, 0.35, 700, 0.6, 'lowpass', 0.14, d, 0.03);
+      N(t, 0.2, lerp(2400, 900, far), 0.6, 'lowpass', 0.75, d);
+      O(t, 0.1, 160, 50, 'sine', 0.6, d);
+      N(t + 0.01, 0.35, 700, 0.6, 'lowpass', 0.14, d, 0.03);
     }
   },
   tick(f, dur, g, type = 'square') { if (!this.ctx) return; const t = this.ctx.currentTime; this.osc(t, dur, f, f * 0.98, type, g, this.chain(0, 1)); },
@@ -410,6 +447,10 @@ const AU = {
   click(f = 1) { if (!this.ctx) return; const t = this.ctx.currentTime, d = this.chain(0, 1); this.noise(t, 0.04, 2500 * f, 3, 'bandpass', 0.5, d); this.osc(t, 0.03, 900 * f, 600 * f, 'square', 0.08, d); },
   empty() { this.click(1.6); },
   pump() { if (!this.ctx) return; const t = this.ctx.currentTime, d = this.chain(0, 1); this.noise(t + 0.12, 0.09, 1200, 1.5, 'bandpass', 0.45, d); this.noise(t + 0.3, 0.08, 1700, 1.5, 'bandpass', 0.5, d); },
+  cycle(kind) { // pump, bolt or lever after a shot
+    if (!this.ctx) return; if (kind === 'pump') return this.pump(); const t = this.ctx.currentTime, d = this.chain(0, 1), f = kind === 'bolt' ? 1 : 0.8;
+    this.noise(t + 0.16, 0.06, 2200 * f, 2, 'bandpass', 0.4, d); this.osc(t + 0.17, 0.03, 900 * f, 500 * f, 'square', 0.06, d); this.noise(t + 0.36, 0.06, 2800 * f, 2, 'bandpass', 0.45, d); this.osc(t + 0.37, 0.03, 1100 * f, 700 * f, 'square', 0.06, d);
+  },
   land() { if (!this.ctx) return; const t = this.ctx.currentTime; this.noise(t, 0.14, 500, 0.8, 'lowpass', 0.4, this.chain(0, 1)); },
   ui() { this.tick(660, 0.07, 0.08, 'triangle'); },
   swish(dist = 0, pan = 0) { if (!this.ctx) return; const t = this.ctx.currentTime; this.noise(t, 0.18, 3800, 0.7, 'highpass', 0.32 / (1 + dist * 0.2), this.chain(pan, 1), 0.04); },
@@ -1156,6 +1197,7 @@ function initMats() {
     camo: smat(0xb9c2c8), camoD: smat(0x7f8a90), skin: smat(0xd2a07c), boot: smat(0x2a2c2e), glove: smat(0x26292b),
     gun: smat(0x3a4046, { r: 0.5, m: 0.3 }), gun2: smat(0x50575e, { r: 0.55, m: 0.25 }), tan: smat(0x9a8763, { r: 0.7 }), poly: smat(0x2a2e32, { r: 0.6, m: 0.1 }),
     team: [smat(0xc4352c), smat(0x2a62c0), smat(0x6f7a4a)], helm: [smat(0x7d2b25), smat(0x24406e), smat(0x4a5236)],
+    wood: smat(0x7a4a2c, { r: 0.75 }), olive: smat(0x59603f, { r: 0.7 }), steel: smat(0xa7aeb4, { r: 0.35, m: 0.7 }),
     dot: new THREE.MeshBasicMaterial({ color: 0xff2a1a }), lens: new THREE.MeshStandardMaterial({ color: 0x9fd2ff, transparent: true, opacity: 0.18, roughness: 0.1, metalness: 0.2 }),
   });
 }
@@ -1225,7 +1267,41 @@ const WEAPONS = [
   // quick-use items (not picked in the loadout): knife on V, grenade on G
   { id: 9, slot: 'x', cls: '근접', name: 'COMBAT KNIFE', kr: '전투 나이프', mag: 1, rate: 0.6, auto: false, dmg: 65, hs: 1, spread: 0, adsSpread: 0, moveSpread: 0, kick: 0, kickX: 0, reload: 0, fov: 75, range: 2.4, sound: 7, sight: 0, swap: 0.2, falloff: 0, mv: 1.1, ads: 0.1, tp: [0.3, 0.6], br: 2 },
   { id: 10, slot: 'x', cls: '투척', name: 'FRAG GRENADE', kr: '세열 수류탄', mag: 2, rate: 0.9, auto: false, dmg: 160, hs: 1, spread: 0, adsSpread: 0, moveSpread: 0, kick: 0, kickX: 0, reload: 0, fov: 75, range: 7, sound: 8, sight: 0, swap: 0.2, falloff: 0, mv: 1, ads: 0.1, tp: [0.3, 0.6], br: 15 },
+  // ----- more guns (models and icons come from guns.js) -----
+  { id: 11, slot: 'p', cls: '돌격소총', name: 'KR-47 RAIDER', kr: 'KR-47 돌격소총', mag: 30, rate: 0.1, auto: true, dmg: 29, hs: 2.4, spread: 0.013, adsSpread: 0.0025, moveSpread: 0.035, kick: 0.022, kickX: 0.011, reload: 2.5, fov: 55, range: 150, sound: 0, snd: 0.82, swap: 0.48, falloff: 0.55, mv: 0.97, ads: 0.18, tp: [1.05, 1.05], br: 30, fm: '자동', bw: 10, desc: '한 발이 묵직한 대신 반동이 크고 좌우로 튀는 소총' },
+  { id: 12, slot: 'p', cls: '돌격소총', name: 'BP-30 BULLPUP', kr: 'BP-30 불펍 소총', mag: 30, rate: 0.075, auto: true, dmg: 22, hs: 2.5, spread: 0.012, adsSpread: 0.0025, moveSpread: 0.028, kick: 0.013, kickX: 0.006, reload: 2.4, fov: 50, range: 130, sound: 0, snd: 1.12, swap: 0.42, falloff: 0.6, mv: 1.03, ads: 0.15, tp: [0.85, 1], br: 26, fm: '자동', bw: 8, desc: '짧은 불펍 구조라 연사가 빠르고 들고 뛰기 가벼운 소총' },
+  { id: 13, slot: 'p', cls: '돌격소총', name: 'B-3 TRIBURST', kr: 'B-3 점사 소총', mag: 30, rate: 0.058, auto: false, burst: 3, burstCd: 0.3, dmg: 27, hs: 2.6, spread: 0.008, adsSpread: 0.0012, moveSpread: 0.03, kick: 0.014, kickX: 0.005, reload: 2.2, fov: 50, range: 170, sound: 0, snd: 1.04, swap: 0.45, falloff: 0.45, mv: 1, ads: 0.17, tp: [1.05, 1], br: 36, fm: '3점사', bw: 7, desc: '한 번 당기면 3발이 나가는 점사 소총, 중거리에서 정확해요' },
+  { id: 14, slot: 'p', cls: '돌격소총', name: 'BR-20 WARDEN', kr: 'BR-20 전투소총', mag: 20, rate: 0.13, auto: true, dmg: 36, hs: 2.3, spread: 0.014, adsSpread: 0.0022, moveSpread: 0.04, kick: 0.03, kickX: 0.012, reload: 2.6, fov: 50, range: 180, sound: 6, snd: 0.95, swap: 0.5, falloff: 0.4, mv: 0.94, ads: 0.2, tp: [1.15, 1.05], br: 36, fm: '자동', bw: 7, desc: '탄창은 작지만 다섯 발이면 쓰러뜨리는 묵직한 전투소총' },
+  { id: 15, slot: 'p', cls: '기관단총', name: 'MX-7 HORNET', kr: 'MX-7 PDW', mag: 40, rate: 0.05, auto: true, dmg: 16, hs: 1.9, spread: 0.018, adsSpread: 0.007, moveSpread: 0.015, kick: 0.01, kickX: 0.009, reload: 1.9, fov: 60, range: 55, sound: 4, snd: 1.22, swap: 0.32, falloff: 0.75, mv: 1.1, ads: 0.12, tp: [0.6, 0.85], br: 11, fm: '자동', bw: 8, desc: '분당 1200발로 쏟아붓는 초근거리용 PDW' },
+  { id: 16, slot: 'p', cls: '기관단총', name: 'U-45 BULLDOG', kr: 'U-45 기관단총', mag: 25, rate: 0.105, auto: true, dmg: 26, hs: 2.0, spread: 0.015, adsSpread: 0.005, moveSpread: 0.022, kick: 0.016, kickX: 0.009, reload: 2.0, fov: 58, range: 75, sound: 4, snd: 0.82, swap: 0.36, falloff: 0.6, mv: 1.06, ads: 0.13, tp: [0.78, 0.95], br: 17, fm: '자동', bw: 7, desc: '연사는 느리지만 한 발이 센 소음기 기관단총' },
+  { id: 17, slot: 'p', cls: '기관단총', name: 'PD-50 SWARM', kr: 'PD-50 기관단총', mag: 50, rate: 0.064, auto: true, dmg: 18, hs: 2.0, spread: 0.016, adsSpread: 0.006, moveSpread: 0.02, kick: 0.009, kickX: 0.006, reload: 2.7, fov: 58, range: 70, sound: 4, snd: 1.05, swap: 0.36, falloff: 0.65, mv: 1.07, ads: 0.14, tp: [0.75, 0.95], br: 17, fm: '자동', bw: 7, desc: '위에 얹은 50발 탄창 덕에 재장전이 드문 기관단총' },
+  { id: 18, slot: 'p', cls: '산탄총', name: 'S-12K STORM', kr: 'S-12K 반자동 산탄총', mag: 8, rate: 0.22, auto: false, dmg: 9, pellets: 8, hs: 1.5, spread: 0.075, adsSpread: 0.055, moveSpread: 0.01, kick: 0.045, kickX: 0.014, reload: 2.6, fov: 62, range: 38, sound: 3, snd: 1.08, swap: 0.48, falloff: 0.9, mv: 0.97, ads: 0.16, tp: [1.05, 1.15], br: 9, fm: '반자동', bw: 5, desc: '탄창을 꽂는 반자동 산탄총, 펌프질 없이 빠르게 이어 쏴요' },
+  { id: 19, slot: 'p', cls: '산탄총', name: 'AS-20 THUNDER', kr: 'AS-20 자동 산탄총', mag: 20, rate: 0.2, auto: true, dmg: 7, pellets: 8, hs: 1.5, spread: 0.085, adsSpread: 0.065, moveSpread: 0.012, kick: 0.035, kickX: 0.012, reload: 3.4, fov: 62, range: 32, sound: 3, snd: 0.95, swap: 0.55, falloff: 0.95, mv: 0.93, ads: 0.18, tp: [1.1, 1.25], br: 8, fm: '자동', bw: 4, desc: '드럼 탄창을 단 자동 산탄총, 방아쇠만 당기고 있으면 돼요' },
+  { id: 20, slot: 'p', cls: '산탄총', name: 'DB-2 TWIN', kr: 'DB-2 더블배럴', mag: 2, rate: 0.16, auto: false, dmg: 14, pellets: 12, hs: 1.5, spread: 0.1, adsSpread: 0.085, moveSpread: 0.01, kick: 0.075, kickX: 0.016, reload: 2.1, fov: 62, range: 28, sound: 3, snd: 0.88, swap: 0.45, falloff: 0.95, mv: 1, ads: 0.15, tp: [1.1, 1.05], br: 6, fm: '중절식', bw: 4, flash: 0.3, desc: '두 발뿐이지만 붙어서 다 맞히면 한 방에 쓰러뜨려요' },
+  { id: 21, slot: 'p', cls: '경기관총', name: 'MG-12 BUZZSAW', kr: 'MG-12 버즈소', mag: 75, rate: 0.05, auto: true, dmg: 18, hs: 2.0, spread: 0.02, adsSpread: 0.006, moveSpread: 0.06, kick: 0.019, kickX: 0.012, reload: 4.8, fov: 52, range: 140, sound: 5, snd: 1.15, swap: 0.62, falloff: 0.55, mv: 0.82, ads: 0.26, tp: [1.25, 1.25], br: 30, fm: '자동', bw: 4, desc: '분당 1200발, 반동만 잡으면 순식간에 녹이는 기관총' },
+  { id: 22, slot: 'p', cls: '경기관총', name: 'PK-8 HAMMER', kr: 'PK-8 중기관총', mag: 80, rate: 0.1, auto: true, dmg: 30, hs: 2.2, spread: 0.017, adsSpread: 0.0035, moveSpread: 0.055, kick: 0.021, kickX: 0.01, reload: 4.6, fov: 52, range: 170, sound: 5, snd: 0.85, swap: 0.65, falloff: 0.45, mv: 0.83, ads: 0.25, tp: [1.3, 1.25], br: 36, fm: '자동', bw: 4, desc: '한 발 피해가 큰 중기관총, 멀리서도 위력이 남아요' },
+  { id: 23, slot: 'p', cls: '지정사수소총', name: 'EBR-14 SCOUT', kr: 'EBR-14 지정사수소총', mag: 20, rate: 0.18, auto: false, dmg: 40, hs: 2.2, spread: 0.018, adsSpread: 0.0008, moveSpread: 0.045, kick: 0.03, kickX: 0.007, reload: 2.4, fov: 42, range: 200, sound: 6, snd: 1.06, swap: 0.5, falloff: 0.3, mv: 0.96, ads: 0.19, tp: [1.25, 1], br: 42, fm: '반자동', bw: 5, desc: '홀로 조준기를 단 반자동 소총, 빠르게 끊어 쏘기 좋아요' },
+  { id: 24, slot: 'p', cls: '지정사수소총', name: 'LV-73 FRONTIER', kr: 'LV-73 레버액션', mag: 8, rate: 0.62, auto: false, dmg: 72, hs: 2.1, spread: 0.02, adsSpread: 0.001, moveSpread: 0.05, kick: 0.05, kickX: 0.008, reload: 0.5, shell: true, cyc: 'lever', fov: 46, range: 160, sound: 6, snd: 0.9, swap: 0.45, falloff: 0.35, mv: 1, ads: 0.17, tp: [1.2, 0.95], br: 34, fm: '레버', bw: 4, desc: '레버를 당겨 장전하는 소총, 머리에 맞으면 한 방이에요' },
+  { id: 25, slot: 'p', cls: '저격총', name: 'SR-25 SENTRY', kr: 'SR-25 반자동 저격총', mag: 10, rate: 0.33, auto: false, dmg: 66, hs: 2.2, spread: 0.03, adsSpread: 0, moveSpread: 0.07, kick: 0.045, kickX: 0.008, reload: 2.7, fov: 22, range: 280, sound: 1, snd: 1.12, swap: 0.55, falloff: 0.15, mv: 0.92, ads: 0.21, tp: [1.3, 1], br: 55, fm: '반자동', bw: 3, desc: '볼트를 당길 필요 없이 이어 쏘는 반자동 저격총' },
+  { id: 26, slot: 'p', cls: '저격총', name: 'AM-50 BEHEMOTH', kr: 'AM-50 대물 저격총', mag: 5, rate: 1.7, auto: false, dmg: 155, hs: 1.5, spread: 0.05, adsSpread: 0, moveSpread: 0.1, kick: 0.11, kickX: 0.02, reload: 3.4, cyc: 'bolt', fov: 14, range: 320, sound: 1, snd: 0.7, swap: 0.8, falloff: 0, mv: 0.84, ads: 0.3, tp: [1.5, 1.3], br: 65, fm: '볼트', bw: 2, flash: 0.42, desc: '몸 어디에 맞아도 한 방, 대신 무겁고 느린 대물 저격총' },
+  { id: 27, slot: 's', cls: '권총', name: 'D-50 MAGNUM', kr: 'D-50 핸드캐넌', mag: 7, rate: 0.3, auto: false, dmg: 46, hs: 2.2, spread: 0.016, adsSpread: 0.004, moveSpread: 0.03, kick: 0.065, kickX: 0.014, reload: 1.9, fov: 60, range: 90, sound: 6, snd: 1.15, swap: 0.38, falloff: 0.5, mv: 1.03, ads: 0.13, tp: [0.55, 0.95], br: 20, fm: '반자동', bw: 0, desc: '반동이 큰 대구경 핸드캐넌, 네 발이면 쓰러뜨려요' },
+  { id: 28, slot: 's', cls: '권총', name: 'B-93 TRIGGER', kr: 'B-93 점사 권총', mag: 18, rate: 0.05, auto: false, burst: 3, burstCd: 0.32, dmg: 23, hs: 2.0, spread: 0.016, adsSpread: 0.005, moveSpread: 0.025, kick: 0.018, kickX: 0.009, reload: 1.6, fov: 62, range: 60, sound: 2, snd: 1.1, swap: 0.3, falloff: 0.6, mv: 1.06, ads: 0.12, tp: [0.55, 0.85], br: 15, fm: '3점사', bw: 0, desc: '한 번 당기면 3발씩 나가는 점사 권총' },
+  { id: 29, slot: 's', cls: '소드오프', name: 'SO-2 SAWED-OFF', kr: 'SO-2 소드오프', mag: 2, rate: 0.15, auto: false, dmg: 11, pellets: 8, hs: 1.4, spread: 0.12, adsSpread: 0.1, moveSpread: 0.01, kick: 0.065, kickX: 0.016, reload: 1.9, fov: 64, range: 18, sound: 3, snd: 1.12, swap: 0.32, falloff: 0.95, mv: 1.04, ads: 0.12, tp: [0.65, 1.05], br: 5, fm: '중절식', bw: 0, flash: 0.28, desc: '총신을 자른 2연발 산탄총, 코앞의 적에게만 쓰세요' },
+  { id: 30, slot: 's', cls: '권총', name: 'M-45 OFFICER', kr: 'M-45 권총', mag: 8, rate: 0.19, auto: false, dmg: 34, hs: 2.2, spread: 0.013, adsSpread: 0.003, moveSpread: 0.025, kick: 0.035, kickX: 0.009, reload: 1.5, fov: 62, range: 75, sound: 2, snd: 0.85, swap: 0.3, falloff: 0.5, mv: 1.05, ads: 0.12, tp: [0.48, 0.8], br: 18, fm: '반자동', bw: 0, desc: '탄은 적지만 한 발이 센 .45 권총' },
 ];
+// the first nine guns: firing mode, how often bots pick them, a line for the loadout screen
+Object.entries({
+  0: { fm: '자동', bw: 12, desc: '반동과 연사가 무난해서 어느 거리에서나 쓰기 좋은 기본 소총' },
+  1: { fm: '볼트', bw: 4, cyc: 'bolt', flash: 0.3, desc: '볼트액션 저격총, 머리는 한 방이고 몸은 두 방이에요' },
+  2: { fm: '반자동', bw: 0, desc: '가볍고 무난한 기본 권총' },
+  3: { fm: '자동', bw: 10, desc: '빠른 연사와 기동성을 갖춘 근거리 기관단총' },
+  4: { fm: '펌프', bw: 6, cyc: 'pump', desc: '한 발씩 펌프로 장전하는 산탄총, 가까이서 두 방이에요' },
+  5: { fm: '자동', bw: 5, desc: '100발을 쉬지 않고 쏘는 경기관총' },
+  6: { fm: '반자동', bw: 5, desc: '조준경을 단 반자동 지정사수소총' },
+  7: { fm: '반자동', bw: 0, desc: '여섯 발 리볼버, 몸 세 발이면 쓰러뜨려요' },
+  8: { fm: '자동', bw: 0, desc: '자동으로 쏟아지는 기관권총' },
+  9: { bw: 0 }, 10: { bw: 0 },
+}).forEach(([id, o]) => Object.assign(WEAPONS[id], o));
 const PRIMARY = WEAPONS.filter(w => w.slot === 'p').map(w => w.id), SECONDARY = WEAPONS.filter(w => w.slot === 's').map(w => w.id);
 const VM = { root: null, guns: [], flash: null, muzzle: [], stock: [], pump: [] };
 function buildViewmodels() {
@@ -1255,7 +1331,7 @@ function buildViewmodels() {
   g = new THREE.Group(); G[1] = g;
   bx(0.06, 0.075, 0.36, MAT.gun, 0, 0, 0, g); VM.stock.push(bx(0.052, 0.085, 0.22, MAT.tan, 0, -0.04, 0.3, g)); bx(0.064, 0.07, 0.3, MAT.tan, 0, -0.01, -0.3, g);
   cyl(0.013, 0.5, MAT.gun, 0, 0.01, -0.62, g); cyl(0.02, 0.06, MAT.poly, 0, 0.01, -0.88, g); scope(g, 0.078, 0.3);
-  const bolt = new THREE.Mesh(new THREE.SphereGeometry(0.014, 8, 6), MAT.gun2); bolt.position.set(0.05, 0.02, 0.08); g.add(bolt);
+  const bolt = new THREE.Mesh(new THREE.SphereGeometry(0.014, 8, 6), MAT.gun2); bolt.position.set(0.05, 0.02, 0.08); g.add(bolt); VM.pump[1] = bolt;
   bx(0.045, 0.08, 0.06, MAT.poly, 0, -0.07, -0.04, g); arms(g, V(-0.005, -0.04, -0.32), V(0.03, -0.09, 0.14)); VM.muzzle[1] = V(0, 0.01, -0.92);
   // 2 pistol
   g = new THREE.Group(); G[2] = g;
@@ -1309,6 +1385,8 @@ function buildViewmodels() {
   bx(0.024, 0.05, 0.025, MAT.poly, 0, -0.045, -0.11, g); cyl(0.014, 0.05, MAT.poly, 0, 0.02, -0.17, g);
   bx(0.008, 0.012, 0.01, MAT.poly, 0, 0.047, -0.14, g); bx(0.024, 0.012, 0.01, MAT.poly, 0, 0.047, 0.035, g);
   arms(g, V(-0.012, -0.065, -0.11), V(0.012, -0.08, 0.04)); VM.muzzle[8] = V(0, 0.02, -0.2);
+  for (const id in GUNS) G[id] = buildPartGun(+id, arms);
+  for (const p of VM.pump) if (p) p.userData.base = p.position.clone();
   VM.guns = G; G.forEach(x => { x.visible = false; root.add(x); });
   // knife (right hand) and grenade hand (left), shown only while used
   const kn = VM.knife = new THREE.Group(); kn.visible = false; R.vmScene.add(kn);
@@ -1366,6 +1444,239 @@ function fxImpact(x, y, z, nx, ny, nz, kind) { // kind 0 wall, 1 blood
 function updateFX(dt) {
   for (const t of FX.tracers) if (t.life > 0) { t.life -= dt; t.m.material.opacity = Math.max(0, t.life / 0.07) * 0.9; if (t.life <= 0) t.m.visible = false; }
   for (const p of FX.sparks) if (p.life > 0) { p.life -= dt; p.v.y -= 9 * dt; p.s.position.addScaledVector(p.v, dt); if (p.life <= 0) p.s.visible = false; }
+}
+// ---- guns.js
+// ===== more guns: each one is a list of simple parts that drives both its first-person model and its icon =====
+// part types: b = box (w,h,d, tilt rx), c = cylinder along z, x = cylinder along x, s = sphere, lens / dot = sight glass
+function gunKit() {
+  const k = { parts: [], sight: 0.078, muzzle: [0, 0.005, -0.6], lh: [-0.005, -0.035, -0.3], rh: [0.03, -0.09, 0.08], scope: false, pivot: null };
+  const add = p => { k.parts.push(p); return k; };
+  k.b = (w, h, d, x, y, z, m = 'gun', rx = 0, tag) => add({ t: 'b', w, h, d, x, y, z, m, rx, tag });
+  k.c = (r, len, x, y, z, m = 'gun', tag) => add({ t: 'c', r, len, x, y, z, m, tag });
+  k.x = (r, len, x, y, z, m = 'gun', tag) => add({ t: 'x', r, len, x, y, z, m, tag });
+  k.s = (r, x, y, z, m = 'gun2', tag) => add({ t: 's', r, x, y, z, m, tag });
+  k.lens = (w, h, y, z) => add({ t: 'lens', w, h, x: 0, y, z });
+  k.dot = (y, z) => add({ t: 'dot', r: 0.0016, x: 0, y, z });
+  return k;
+}
+// barrel from z forward; returns the front
+function gBarrel(k, r, len, z, y, m = 'gun') { k.c(r, len, 0, y, z - len / 2, m); return z - len; }
+// muzzle devices at the barrel front z; returns the new front
+function gMuzzle(k, kind, z, y, r = 0.012) {
+  if (kind === 'brake') { k.b(r * 2.8, r * 2.4, 0.06, 0, y, z - 0.028, 'poly'); k.b(r * 3.3, 0.006, 0.012, 0, y, z - 0.02, 'gun2'); return z - 0.058; }
+  if (kind === 'flash') { k.c(r * 1.45, 0.055, 0, y, z - 0.026, 'poly'); return z - 0.054; }
+  if (kind === 'can') { k.c(0.025, 0.18, 0, y, z - 0.085, 'poly'); return z - 0.175; }
+  if (kind === 'big') { k.b(0.07, 0.045, 0.1, 0, y, z - 0.048, 'gun2'); k.b(0.076, 0.012, 0.02, 0, y, z - 0.03, 'poly'); k.b(0.076, 0.012, 0.02, 0, y, z - 0.07, 'poly'); return z - 0.098; }
+  return z;
+}
+function gGrip(k, z, m = 'poly', y = -0.08) { k.b(0.04, 0.1, 0.05, 0, y, z, m, -0.35); }
+function gRail(k, z, len, y) { k.b(0.03, 0.012, len, 0, y, z, 'poly'); }
+// magazines hang from y (the bottom of the receiver)
+function gMag(k, kind, z, y, m = 'poly', s = 1) {
+  if (kind === 'curved') { k.b(0.042, 0.1 * s, 0.07, 0, y - 0.045 * s, z, m, 0.12); k.b(0.042, 0.09 * s, 0.068, 0, y - 0.13 * s, z - 0.026 * s, m, 0.42); }
+  else if (kind === 'straight') k.b(0.042, 0.15 * s, 0.066, 0, y - 0.07 * s, z, m, 0.08);
+  else if (kind === 'box') k.b(0.07 * s, 0.1 * s, 0.11 * s, 0, y - 0.05 * s, z, m);
+  else if (kind === 'drum') { k.b(0.04, 0.05, 0.06, 0, y - 0.02, z, m); k.x(0.07 * s, 0.075, 0, y - 0.04 - 0.07 * s, z - 0.01, m); }
+}
+// stocks start at z (the back of the receiver) and run backwards; tagged so they hide while aiming
+function gStock(k, kind, z, len = 0.16, m = 'poly', y = -0.03) {
+  if (kind === 'solid') { k.b(0.046, 0.07, len, 0, y, z + len / 2, m, 0, 'stock'); k.b(0.05, 0.09, 0.02, 0, y - 0.006, z + len + 0.008, 'poly', 0, 'stock'); }
+  else if (kind === 'skel') { k.b(0.012, 0.012, len, 0, y + 0.026, z + len / 2, m, 0, 'stock'); k.b(0.012, 0.012, len * 1.02, 0, y - 0.026, z + len / 2, m, 0.12, 'stock'); k.b(0.045, 0.09, 0.016, 0, y - 0.008, z + len, 'poly', 0, 'stock'); }
+  else if (kind === 'wood') { k.b(0.05, 0.075, len, 0, y - 0.01, z + len / 2, m, 0.12, 'stock'); k.b(0.052, 0.095, 0.02, 0, y - 0.04, z + len + 0.004, 'poly', 0.12, 'stock'); }
+  else if (kind === 'thumb') { k.b(0.054, 0.095, len, 0, y - 0.01, z + len / 2, m, 0, 'stock'); k.b(0.04, 0.026, len * 0.6, 0, y + 0.05, z + len * 0.55, m, 0, 'stock'); k.b(0.056, 0.1, 0.02, 0, y - 0.01, z + len + 0.01, 'poly', 0, 'stock'); }
+}
+function gForegrip(k, z, y) { k.b(0.03, 0.08, 0.034, 0, y - 0.04, z, 'poly'); }
+function gBipod(k, z, y) { k.b(0.04, 0.02, 0.03, 0, y - 0.01, z, 'poly'); for (const s of [-1, 1]) k.b(0.01, 0.012, 0.18, s * 0.018, y - 0.02, z + 0.09, 'gun'); }
+// sights: y = the surface they sit on; each sets k.sight, the height the eye lines up with
+function gDot(k, z, y) {
+  k.b(0.044, 0.012, 0.075, 0, y, z, 'poly'); k.b(0.008, 0.045, 0.075, -0.021, y + 0.022, z, 'poly'); k.b(0.008, 0.045, 0.075, 0.021, y + 0.022, z, 'poly'); k.b(0.044, 0.01, 0.075, 0, y + 0.046, z, 'poly');
+  k.lens(0.034, 0.036, y + 0.022, z - 0.03); k.dot(y + 0.02, z - 0.034); k.sight = y + 0.02;
+}
+function gHolo(k, z, y) {
+  k.b(0.05, 0.016, 0.1, 0, y, z, 'poly'); k.b(0.006, 0.05, 0.05, -0.024, y + 0.031, z - 0.02, 'poly'); k.b(0.006, 0.05, 0.05, 0.024, y + 0.031, z - 0.02, 'poly'); k.b(0.054, 0.008, 0.05, 0, y + 0.058, z - 0.02, 'poly');
+  k.lens(0.042, 0.044, y + 0.032, z - 0.04); k.dot(y + 0.03, z - 0.044); k.sight = y + 0.03;
+}
+function gScope(k, z, y, len = 0.28, r = 0.022) { // y = tube centre
+  k.c(r, len, 0, y, z, 'poly'); k.c(r + 0.008, 0.07, 0, y, z - len / 2 - 0.03, 'poly'); k.c(r + 0.006, 0.05, 0, y, z + len / 2 + 0.02, 'poly');
+  k.b(0.02, 0.03, 0.03, 0, y - r - 0.01, z - len / 3); k.b(0.02, 0.03, 0.03, 0, y - r - 0.01, z + len / 3); k.sight = y; k.scope = true;
+}
+function gIrons(k, zf, yf, zr, yr) { // front post on yf at zf, rear notch on yr at zr
+  const top = yf + 0.04;
+  k.b(0.016, 0.018, 0.018, 0, yf + 0.009, zf, 'poly'); k.b(0.004, 0.022, 0.005, 0, yf + 0.029, zf, 'poly');
+  k.b(0.004, 0.024, 0.012, -0.01, yf + 0.03, zf, 'poly'); k.b(0.004, 0.024, 0.012, 0.01, yf + 0.03, zf, 'poly');
+  const h = Math.max(0.008, top - 0.014 - yr);
+  k.b(0.034, h, 0.016, 0, yr + h / 2, zr, 'poly'); k.b(0.011, 0.012, 0.016, -0.0115, yr + h + 0.006, zr, 'poly'); k.b(0.011, 0.012, 0.016, 0.0115, yr + h + 0.006, zr, 'poly');
+  k.sight = top;
+}
+function gPistolSights(k, zf, zr, y) { k.b(0.007, 0.012, 0.01, 0, y + 0.006, zf, 'poly'); k.b(0.009, 0.012, 0.01, -0.0085, y + 0.006, zr, 'poly'); k.b(0.009, 0.012, 0.01, 0.0085, y + 0.006, zr, 'poly'); k.sight = y + 0.011; }
+const hand = (k, lh, rh) => { k.lh = lh; k.rh = rh; };
+
+const GUN_PARTS = {
+  11: k => { // KR-47: dark receiver, wood furniture, curved steel mag, iron sights
+    k.b(0.056, 0.072, 0.3, 0, 0, 0); k.b(0.05, 0.016, 0.26, 0, 0.041, 0.01, 'gun2');
+    k.b(0.062, 0.05, 0.19, 0, -0.012, -0.245, 'wood'); k.b(0.046, 0.026, 0.15, 0, 0.03, -0.225, 'wood'); k.b(0.03, 0.03, 0.02, 0, 0.026, -0.335);
+    const f = gMuzzle(k, 'brake', gBarrel(k, 0.011, 0.2, -0.34, 0.004), 0.004, 0.011);
+    gMag(k, 'curved', -0.07, -0.036, 'gun2'); gGrip(k, 0.085, 'wood'); gStock(k, 'wood', 0.15, 0.24, 'wood');
+    gIrons(k, -0.51, 0.015, -0.12, 0.049); k.muzzle = [0, 0.004, f - 0.01]; hand(k, [-0.005, -0.04, -0.25], [0.03, -0.09, 0.075]);
+  },
+  12: k => { // BP-30 bullpup: long olive shell, magazine behind the grip, vertical foregrip, holo sight
+    k.b(0.064, 0.085, 0.28, 0, -0.005, -0.02, 'olive'); k.b(0.064, 0.085, 0.18, 0, -0.005, 0.21, 'olive', 0, 'stock'); k.b(0.066, 0.095, 0.02, 0, -0.005, 0.31, 'poly', 0, 'stock');
+    k.b(0.05, 0.05, 0.1, 0, 0, -0.2, 'poly'); const f = gMuzzle(k, 'flash', gBarrel(k, 0.011, 0.12, -0.25, 0), 0, 0.011);
+    gGrip(k, -0.07, 'poly', -0.085); k.b(0.012, 0.012, 0.09, 0, -0.062, -0.04, 'poly'); gForegrip(k, -0.2, -0.03);
+    gMag(k, 'straight', 0.08, -0.047, 'poly', 0.85); gRail(k, -0.06, 0.2, 0.044); gHolo(k, -0.06, 0.058);
+    k.muzzle = [0, 0, f - 0.01]; hand(k, [-0.005, -0.08, -0.2], [0.03, -0.095, -0.065]);
+  },
+  13: k => { // B-3 burst rifle: carry handle with aperture sight, round handguard, tall front sight
+    k.b(0.058, 0.08, 0.3, 0, 0, 0); k.b(0.014, 0.03, 0.022, 0, 0.055, -0.08); k.b(0.014, 0.03, 0.022, 0, 0.055, 0.07); k.b(0.016, 0.012, 0.17, 0, 0.074, -0.005);
+    k.c(0.032, 0.24, 0, 0, -0.27, 'poly'); k.b(0.016, 0.07, 0.02, 0, 0.04, -0.42); k.b(0.004, 0.014, 0.004, 0, 0.082, -0.42, 'poly');
+    k.b(0.011, 0.012, 0.016, -0.0115, 0.086, 0.07, 'poly'); k.b(0.011, 0.012, 0.016, 0.0115, 0.086, 0.07, 'poly'); k.sight = 0.089;
+    const f = gMuzzle(k, 'flash', gBarrel(k, 0.011, 0.2, -0.39, 0.005), 0.005, 0.011);
+    gMag(k, 'straight', -0.06, -0.04, 'gun2', 0.95); gGrip(k, 0.09); gStock(k, 'solid', 0.15, 0.2, 'poly');
+    k.muzzle = [0, 0.005, f - 0.01]; hand(k, [-0.005, -0.04, -0.27], [0.03, -0.09, 0.08]);
+  },
+  14: k => { // BR-20 battle rifle: tan upper, short 20-round mag, holo sight
+    k.b(0.06, 0.05, 0.36, 0, 0.015, -0.04, 'tan'); k.b(0.054, 0.045, 0.2, 0, -0.03, 0.04, 'poly'); gRail(k, -0.06, 0.36, 0.046);
+    const f = gMuzzle(k, 'brake', gBarrel(k, 0.013, 0.24, -0.22, 0.01), 0.01, 0.013);
+    gMag(k, 'straight', -0.02, -0.052, 'tan', 0.8); gGrip(k, 0.1, 'poly', -0.09); gStock(k, 'solid', 0.14, 0.2, 'tan');
+    gHolo(k, -0.02, 0.06); k.muzzle = [0, 0.01, f - 0.01]; hand(k, [-0.005, -0.03, -0.17], [0.03, -0.1, 0.095]);
+  },
+  15: k => { // MX-7 PDW: compact, magazine in the grip, folding foregrip, sliding stock
+    k.b(0.05, 0.075, 0.24, 0, 0, -0.02, 'poly'); gRail(k, -0.03, 0.22, 0.043);
+    const f = gMuzzle(k, 'flash', gBarrel(k, 0.009, 0.06, -0.14, 0.004), 0.004, 0.009);
+    k.b(0.04, 0.12, 0.05, 0, -0.09, 0.05, 'poly', -0.15); k.b(0.042, 0.06, 0.052, 0, -0.17, 0.062, 'gun2', -0.15); gForegrip(k, -0.11, -0.035);
+    gStock(k, 'skel', 0.1, 0.16, 'poly'); gDot(k, -0.03, 0.055);
+    k.muzzle = [0, 0.004, f - 0.01]; hand(k, [-0.004, -0.09, -0.11], [0.025, -0.1, 0.045]);
+  },
+  16: k => { // U-45: boxy receiver, slight curved mag, long suppressor
+    k.b(0.058, 0.085, 0.3, 0, 0, -0.02, 'poly'); gRail(k, -0.03, 0.26, 0.048); k.b(0.05, 0.06, 0.08, 0, 0, -0.2, 'poly');
+    const f = gMuzzle(k, 'can', gBarrel(k, 0.012, 0.04, -0.24, 0), 0, 0.012);
+    gMag(k, 'curved', -0.09, -0.042, 'poly', 0.8); gGrip(k, 0.08); gStock(k, 'solid', 0.13, 0.17, 'poly');
+    gHolo(k, -0.05, 0.062); k.muzzle = [0, 0, f - 0.01]; hand(k, [-0.005, -0.045, -0.2], [0.028, -0.095, 0.075]);
+  },
+  17: k => { // PD-50: rounded bullpup shell, 50-round magazine lying on top
+    k.b(0.064, 0.09, 0.4, 0, -0.02, 0.04, 'gun2'); k.b(0.066, 0.1, 0.02, 0, -0.02, 0.25, 'poly', 0, 'stock'); k.b(0.05, 0.028, 0.28, 0, 0.039, 0.02, 'poly');
+    const f = gMuzzle(k, 'flash', gBarrel(k, 0.01, 0.05, -0.16, 0), 0, 0.01);
+    k.b(0.04, 0.1, 0.05, 0, -0.1, -0.05, 'gun2', -0.25); k.b(0.03, 0.05, 0.03, 0, -0.08, -0.13, 'gun2');
+    gDot(k, -0.06, 0.06); k.muzzle = [0, 0, f - 0.01]; hand(k, [-0.004, -0.08, -0.13], [0.028, -0.1, -0.045]);
+  },
+  18: k => { // S-12K: AK-pattern semi-auto shotgun with a thick box magazine
+    k.b(0.06, 0.078, 0.3, 0, 0, 0, 'poly'); k.b(0.054, 0.016, 0.25, 0, 0.043, 0.01);
+    k.b(0.064, 0.062, 0.2, 0, -0.004, -0.25, 'poly'); k.c(0.008, 0.16, 0, 0.034, -0.42);
+    const f = gMuzzle(k, 'brake', gBarrel(k, 0.016, 0.18, -0.35, 0.006), 0.006, 0.016);
+    k.b(0.06, 0.15, 0.1, 0, -0.11, -0.07, 'poly', 0.18); gGrip(k, 0.09); gStock(k, 'solid', 0.15, 0.2, 'poly');
+    gDot(k, -0.02, 0.057); k.muzzle = [0, 0.006, f - 0.01]; hand(k, [-0.005, -0.04, -0.25], [0.03, -0.09, 0.08]);
+  },
+  19: k => { // AS-20: big olive automatic shotgun, drum magazine
+    k.b(0.07, 0.1, 0.38, 0, 0, 0.02, 'olive'); k.b(0.06, 0.08, 0.16, 0, -0.01, 0.29, 'olive', 0, 'stock'); k.b(0.065, 0.09, 0.02, 0, -0.01, 0.38, 'poly', 0, 'stock');
+    k.b(0.05, 0.05, 0.16, 0, 0.01, -0.25, 'olive'); const f = gMuzzle(k, 'flash', gBarrel(k, 0.017, 0.08, -0.33, 0.01), 0.01, 0.017);
+    gMag(k, 'drum', -0.08, -0.05, 'poly'); gGrip(k, 0.1, 'poly', -0.09); gRail(k, -0.02, 0.2, 0.056); gHolo(k, -0.03, 0.07);
+    k.muzzle = [0, 0.01, f - 0.01]; hand(k, [-0.005, -0.03, -0.25], [0.03, -0.1, 0.095]);
+  },
+  20: k => { // DB-2: side-by-side double barrel, wood stock and forend, bead sight
+    k.b(0.06, 0.06, 0.1, 0, 0, 0.03, 'steel'); for (const s of [-1, 1]) k.c(0.014, 0.6, s * 0.0145, 0.012, -0.32);
+    k.b(0.008, 0.006, 0.58, 0, 0.027, -0.31, 'gun2'); k.b(0.05, 0.035, 0.2, 0, -0.012, -0.14, 'wood');
+    gStock(k, 'wood', 0.08, 0.3, 'wood', -0.03); k.b(0.01, 0.01, 0.06, 0, -0.045, 0.05); k.s(0.004, 0, 0.034, -0.6, 'steel'); k.sight = 0.036;
+    k.muzzle = [0, 0.012, -0.63]; hand(k, [-0.005, -0.045, -0.15], [0.03, -0.075, 0.13]);
+  },
+  21: k => { // MG-12: perforated barrel shroud, ammo box on the left, folded bipod
+    k.b(0.064, 0.085, 0.34, 0, 0, 0); k.b(0.058, 0.02, 0.18, 0, 0.05, 0.05, 'gun2');
+    k.c(0.026, 0.3, 0, 0.006, -0.32, 'gun2'); for (let i = 0; i < 4; i++) k.b(0.056, 0.012, 0.026, 0, 0.006, -0.22 - i * 0.06, 'poly');
+    const f = gMuzzle(k, 'flash', gBarrel(k, 0.012, 0.05, -0.47, 0.006), 0.006, 0.016);
+    k.b(0.06, 0.1, 0.12, -0.06, -0.06, -0.05, 'olive'); k.b(0.03, 0.02, 0.05, -0.04, 0.02, -0.03, 'olive');
+    gGrip(k, 0.12); gStock(k, 'solid', 0.17, 0.2, 'gun'); gBipod(k, -0.4, -0.02); gIrons(k, -0.44, 0.032, 0.02, 0.06);
+    k.muzzle = [0, 0.006, f - 0.01]; hand(k, [-0.01, -0.05, -0.12], [0.03, -0.1, 0.115]);
+  },
+  22: k => { // PK-8: exposed long barrel, skeleton wood stock, green ammo box
+    k.b(0.06, 0.08, 0.36, 0, 0, 0); k.b(0.056, 0.018, 0.3, 0, 0.049, 0, 'gun2');
+    const f = gMuzzle(k, 'flash', gBarrel(k, 0.014, 0.36, -0.18, 0.006), 0.006, 0.014);
+    k.c(0.008, 0.24, 0, -0.022, -0.3); k.b(0.012, 0.04, 0.06, 0.02, 0.04, -0.28, 'wood');
+    gMag(k, 'box', -0.04, -0.04, 'olive', 1.1); gGrip(k, 0.11, 'wood'); gStock(k, 'skel', 0.18, 0.22, 'wood'); gBipod(k, -0.5, -0.01);
+    gIrons(k, -0.52, 0.02, -0.06, 0.058); k.muzzle = [0, 0.006, f - 0.01]; hand(k, [-0.01, -0.05, -0.1], [0.03, -0.095, 0.105]);
+  },
+  23: k => { // EBR-14: gray chassis, long rail handguard, holo sight, folded bipod
+    k.b(0.06, 0.08, 0.32, 0, 0, 0, 'gun2'); k.b(0.066, 0.07, 0.3, 0, 0, -0.3, 'gun2'); gRail(k, -0.15, 0.6, 0.046);
+    const f = gMuzzle(k, 'brake', gBarrel(k, 0.012, 0.14, -0.44, 0.005), 0.005, 0.012);
+    gMag(k, 'straight', -0.06, -0.04, 'poly', 0.8); gGrip(k, 0.1); gStock(k, 'thumb', 0.16, 0.2, 'poly'); gBipod(k, -0.42, -0.035);
+    gHolo(k, -0.05, 0.06); k.muzzle = [0, 0.005, f - 0.01]; hand(k, [-0.005, -0.04, -0.3], [0.03, -0.09, 0.095]);
+  },
+  24: k => { // LV-73 lever action: steel receiver, octagonal barrel, tube magazine, wood, lever loop
+    k.b(0.052, 0.07, 0.2, 0, 0, 0, 'steel'); k.b(0.026, 0.026, 0.5, 0, 0.016, -0.35); k.c(0.011, 0.42, 0, -0.016, -0.31, 'gun2');
+    k.b(0.044, 0.04, 0.18, 0, -0.004, -0.19, 'wood'); gStock(k, 'wood', 0.1, 0.3, 'wood', -0.035); k.b(0.008, 0.02, 0.012, 0, 0.04, 0.09, 'gun', -0.4);
+    k.b(0.01, 0.012, 0.12, 0, -0.046, 0.03, 'gun', 0, 'cyc'); k.b(0.01, 0.05, 0.012, 0, -0.068, 0.085, 'gun', 0, 'cyc'); k.b(0.01, 0.012, 0.07, 0, -0.092, 0.055, 'gun', 0, 'cyc'); k.pivot = [0, -0.042, -0.03];
+    gIrons(k, -0.58, 0.029, -0.2, 0.029); k.muzzle = [0, 0.016, -0.61]; hand(k, [-0.005, -0.045, -0.2], [0.03, -0.075, 0.1]);
+  },
+  25: k => { // SR-25: semi-auto sniper, free-float handguard, scope, bipod
+    k.b(0.06, 0.08, 0.34, 0, 0, 0, 'poly'); k.b(0.064, 0.066, 0.3, 0, 0.002, -0.32, 'poly'); gRail(k, -0.15, 0.62, 0.046);
+    const f = gMuzzle(k, 'brake', gBarrel(k, 0.012, 0.18, -0.46, 0.005), 0.005, 0.012);
+    gMag(k, 'straight', -0.06, -0.04, 'poly', 0.75); gGrip(k, 0.1); gStock(k, 'thumb', 0.17, 0.22, 'poly'); gBipod(k, -0.44, -0.033);
+    gScope(k, -0.03, 0.088, 0.3, 0.022); k.muzzle = [0, 0.005, f - 0.01]; hand(k, [-0.005, -0.04, -0.3], [0.03, -0.09, 0.095]);
+  },
+  26: k => { // AM-50: huge anti-materiel rifle, big muzzle brake, bolt knob, bipod
+    k.b(0.07, 0.07, 0.5, 0, 0.01, -0.05, 'gun2'); k.b(0.06, 0.05, 0.24, 0, -0.045, 0.06, 'poly'); k.b(0.012, 0.03, 0.1, 0, 0.06, -0.25, 'poly');
+    const f = gMuzzle(k, 'big', gBarrel(k, 0.019, 0.3, -0.3, 0), 0, 0.019);
+    gMag(k, 'box', -0.04, -0.07, 'poly', 0.9); gGrip(k, 0.12, 'poly', -0.1); gStock(k, 'solid', 0.2, 0.18, 'gun2'); gBipod(k, -0.28, -0.03);
+    k.s(0.016, 0.052, 0.02, 0.1, 'gun', 'cyc'); k.b(0.03, 0.008, 0.008, 0.037, 0.02, 0.1, 'gun', 0, 'cyc');
+    gScope(k, -0.05, 0.102, 0.34, 0.027); k.muzzle = [0, 0, f - 0.01]; hand(k, [-0.008, -0.04, -0.2], [0.03, -0.1, 0.115]);
+  },
+  27: k => { // D-50 hand cannon: silver slide
+    k.b(0.04, 0.05, 0.24, 0, 0.026, -0.06, 'steel'); k.b(0.036, 0.032, 0.17, 0, -0.014, -0.05); k.b(0.036, 0.12, 0.055, 0, -0.075, 0.035, 'poly', -0.22);
+    k.b(0.008, 0.008, 0.05, 0, -0.04, -0.035); gPistolSights(k, -0.17, 0.045, 0.051);
+    k.muzzle = [0, 0.026, -0.19]; hand(k, [-0.012, -0.08, 0.04], [0.012, -0.085, 0.045]);
+  },
+  28: k => { // B-93 burst pistol: compensator, fold-down front grip, long magazine
+    k.b(0.034, 0.04, 0.2, 0, 0.02, -0.05); k.b(0.036, 0.034, 0.05, 0, 0.016, -0.175, 'poly'); k.b(0.032, 0.03, 0.16, 0, -0.012, -0.045, 'poly');
+    k.b(0.022, 0.06, 0.016, 0, -0.05, -0.12, 'poly'); k.b(0.032, 0.11, 0.05, 0, -0.07, 0.03, 'poly', -0.25); k.b(0.028, 0.05, 0.04, 0, -0.14, 0.05, 'gun2', -0.25);
+    gPistolSights(k, -0.14, 0.035, 0.04); k.muzzle = [0, 0.016, -0.205]; hand(k, [-0.01, -0.075, -0.115], [0.012, -0.08, 0.04]);
+  },
+  29: k => { // SO-2 sawed-off: two short barrels, cut-down wood grip
+    k.b(0.056, 0.055, 0.08, 0, 0, 0.02, 'steel'); for (const s of [-1, 1]) k.c(0.014, 0.26, s * 0.0145, 0.012, -0.15);
+    k.b(0.046, 0.032, 0.1, 0, -0.012, -0.1, 'wood'); k.b(0.04, 0.12, 0.06, 0, -0.065, 0.09, 'wood', -0.5); k.b(0.008, 0.008, 0.05, 0, -0.04, 0.05);
+    k.s(0.004, 0, 0.031, -0.27, 'steel'); k.sight = 0.033; k.muzzle = [0, 0.012, -0.29]; hand(k, [-0.005, -0.045, -0.1], [0.02, -0.085, 0.1]);
+  },
+  30: k => { // M-45: slim gray pistol, wood grips, hammer
+    k.b(0.032, 0.038, 0.2, 0, 0.02, -0.055, 'gun2'); k.b(0.03, 0.028, 0.15, 0, -0.011, -0.045, 'gun2'); k.b(0.032, 0.11, 0.05, 0, -0.07, 0.03, 'wood', -0.25);
+    k.b(0.01, 0.016, 0.012, 0, 0.03, 0.052, 'gun', -0.5); k.b(0.026, 0.014, 0.016, 0, 0, 0.06, 'gun2'); gPistolSights(k, -0.145, 0.035, 0.039);
+    k.muzzle = [0, 0.02, -0.16]; hand(k, [-0.012, -0.075, 0.035], [0.012, -0.08, 0.04]);
+  },
+};
+const GUNS = {};
+for (const id in GUN_PARTS) { const k = gunKit(); GUN_PARTS[id](k); GUNS[id] = k; WEAPONS[id].sight = k.sight; if (k.scope) WEAPONS[id].scope = true; }
+
+// side-view icon (muzzle to the right) made from the same parts
+function gunIcon(parts) {
+  const sh = [], pts = [], P = (z, y) => { const p = [+(-z * 100).toFixed(1), +(-y * 100).toFixed(1)]; pts.push(p); return p; };
+  for (const p of parts) {
+    if (p.t === 'b') {
+      const c = Math.cos(p.rx || 0), s = Math.sin(p.rx || 0), hz = p.d / 2, hy = p.h / 2;
+      const q = [[-hz, -hy], [hz, -hy], [hz, hy], [-hz, hy]].map(([z, y]) => P(p.z + y * s + z * c, p.y + y * c - z * s));
+      sh.push(`<path d="M${q.map(v => v.join(' ')).join('L')}Z"/>`);
+    } else if (p.t === 'c') { const a = P(p.z + p.len / 2, p.y + p.r), b = P(p.z - p.len / 2, p.y - p.r); sh.push(`<rect x="${a[0]}" y="${a[1]}" width="${+(b[0] - a[0]).toFixed(1)}" height="${+(b[1] - a[1]).toFixed(1)}"/>`); }
+    else if (p.t === 'x' || p.t === 's') { const o = P(p.z, p.y); P(p.z - p.r, p.y - p.r); P(p.z + p.r, p.y + p.r); sh.push(`<circle cx="${o[0]}" cy="${o[1]}" r="${+(p.r * 100).toFixed(1)}"/>`); }
+  }
+  const xs = pts.map(p => p[0]), ys = pts.map(p => p[1]), x0 = Math.min(...xs) - 1, y0 = Math.min(...ys) - 1;
+  return `<svg viewBox="${x0.toFixed(1)} ${y0.toFixed(1)} ${(Math.max(...xs) - x0 + 1).toFixed(1)} ${(Math.max(...ys) - y0 + 1).toFixed(1)}">${sh.join('')}</svg>`;
+}
+// 3D model from the parts (called once the renderer is up)
+function buildPartGun(id, arms) {
+  const k = GUNS[id], g = new THREE.Group(), M = { gun: MAT.gun, gun2: MAT.gun2, tan: MAT.tan, poly: MAT.poly, wood: MAT.wood, olive: MAT.olive, steel: MAT.steel };
+  let cyc = null;
+  if (k.parts.some(p => p.tag === 'cyc')) { cyc = new THREE.Group(); const pv = k.pivot || [0, 0, 0]; cyc.position.set(pv[0], pv[1], pv[2]); cyc.userData.base = cyc.position.clone(); g.add(cyc); }
+  for (const p of k.parts) {
+    let me;
+    if (p.t === 'b') { me = new THREE.Mesh(new THREE.BoxGeometry(p.w, p.h, p.d), M[p.m]); me.rotation.x = p.rx || 0; }
+    else if (p.t === 'c') { me = new THREE.Mesh(new THREE.CylinderGeometry(p.r, p.r, p.len, 12), M[p.m]); me.rotation.x = Math.PI / 2; }
+    else if (p.t === 'x') { me = new THREE.Mesh(new THREE.CylinderGeometry(p.r, p.r, p.len, 16), M[p.m]); me.rotation.z = Math.PI / 2; }
+    else if (p.t === 's') me = new THREE.Mesh(new THREE.SphereGeometry(p.r, 10, 8), M[p.m]);
+    else if (p.t === 'lens') me = new THREE.Mesh(new THREE.PlaneGeometry(p.w, p.h), MAT.lens);
+    else if (p.t === 'dot') me = new THREE.Mesh(new THREE.SphereGeometry(p.r, 8, 6), MAT.dot);
+    me.position.set(p.x, p.y, p.z);
+    if (p.tag === 'cyc') { me.position.sub(cyc.position); cyc.add(me); } else g.add(me);
+    if (p.tag === 'stock') VM.stock.push(me);
+  }
+  if (cyc) VM.pump[id] = cyc;
+  arms(g, new THREE.Vector3(...k.lh), new THREE.Vector3(...k.rh));
+  VM.muzzle[id] = new THREE.Vector3(...k.muzzle);
+  return g;
 }
 // ---- player.js
 // ===== local player: input, movement, weapons, damage =====
@@ -1468,7 +1779,7 @@ function respawnMe(at) {
   const m = G.me, s = at || pickSpawn(m.team, G.myId);
   Object.assign(m, { x: s[0] + rnd(-0.6, 0.6), y: 0.01, z: s[1] + rnd(-0.6, 0.6), vx: 0, vy: 0, vz: 0, hp: 100, ap: 100, alive: true, crouch: false, h: 1.75,
     yaw: isFFA() ? Math.atan2(s[0], s[1]) : m.team ? Math.PI / 2 : -Math.PI / 2, pitch: 0, ammo: WEAPONS.map(w => w.mag), reloadT: 0, swapT: 0.3, fireT: 0, prot: 1.6, bloom: 0, recoil: 0, ads: 0, streak: 0,
-    nades: 2, meleeT: 0, meleeAt: 0, nadeT: 0, throwAt: 0 });
+    nades: 2, meleeT: 0, meleeAt: 0, nadeT: 0, throwAt: 0, burstN: 0 });
   applyTeamLook();
   m.life++; m.spawnT = G.t; m.load = validLoad(); m.slot = 0; m.w = m.load[0];
   setDeath(false); hudVitals(); hudAmmo();
@@ -1477,7 +1788,7 @@ function respawnMe(at) {
 function validLoad() { return [PRIMARY.includes(S.prim) ? S.prim : 0, SECONDARY.includes(S.sec) ? S.sec : 2]; }
 function switchSlot(sl) {
   const m = G.me; if (!m.alive || sl === m.slot) return;
-  m.slot = sl; m.w = m.load[sl]; m.reloadT = 0; m.swapT = WEAPONS[m.w].swap; m.ads = Math.min(m.ads, 0.2); AU.click(0.8); hudAmmo();
+  m.slot = sl; m.w = m.load[sl]; m.reloadT = 0; m.burstN = 0; m.swapT = WEAPONS[m.w].swap; m.ads = Math.min(m.ads, 0.2); AU.click(0.8); hudAmmo();
 }
 function switchW(i) { const sl = G.me.load.indexOf(i); if (sl >= 0) switchSlot(sl); }
 function applyLoadout() { // a new pick in game: right after spawning it applies at once, otherwise on the next spawn
@@ -1526,12 +1837,12 @@ function myFire() {
   }
   m.bloom = Math.min(m.bloom + (w.auto ? 0.0045 : 0.012), 0.05);
   const k = w.kick * (m.crouch ? 0.75 : 1) * lerp(1, 0.75, m.ads); m.pitch = clamp(m.pitch + k, -1.5, 1.5); m.recoil = Math.min(m.recoil + k, 0.35); m.yaw += rnd(-w.kickX, w.kickX); m.lastShot = G.t;
-  VM.kick = 1; AU.shot(w.sound); if (w.pump) { AU.pump(); VM.pumpT = w.rate; }
+  VM.kick = 1; AU.shot(w.sound, 0, 0, w.snd || 1); if (w.cyc) { AU.cycle(w.cyc); VM.pumpT = w.rate; }
   VM.light.position.set(mz[0], mz[1], mz[2]); VM.light.intensity = 6; VM.flashT = 0.05;
   pushEv('F', ['.', m.w, r3(first.yaw), r3(first.pitch), Math.round(first.t)]);
   for (const [e, h] of hits) {
     hudHit(h.hs); AU.hit(h.hs);
-    const dmg = Math.round(h.dmg);
+    const dmg = Math.round(h.dmg); dmgNum(e, dmg, h.hs);
     if (e.kind === 'b' && G.leader) botDamage(e, dmg, h.hs, G.myId, m.w, m.x, m.z);
     else pushEv('H', ['.', e.id, e.life, dmg, h.hs ? 1 : 0, m.w]);
   }
@@ -1600,8 +1911,13 @@ function updateMe(dt) {
     m.dry = false; hudAmmo();
   } }
   m.ads = clamp(m.ads + (IN.aim && m.reloadT <= 0 && m.swapT <= 0 && !sprint ? 1 : -1) * dt / (w.ads || 0.16), 0, 1);
-  if (IN.fire && m.fireT <= 0 && m.reloadT <= 0 && m.swapT <= 0 && !sprint && G.match.ph === 0 && m.meleeT < 0.3 && !(VM.throwT > 0.15)) {
+  const canShoot = m.fireT <= 0 && m.reloadT <= 0 && m.swapT <= 0 && !sprint && G.match.ph === 0 && m.meleeT < 0.3 && !(VM.throwT > 0.15);
+  if (m.burstN > 0) { // the rest of a burst fires on its own
+    if (m.reloadT > 0 || m.swapT > 0 || sprint || m.ammo[m.w] <= 0) { m.burstN = 0; m.fireT = Math.max(m.fireT, w.burstCd || 0); }
+    else if (canShoot) { myFire(); hudAmmo(); if (--m.burstN === 0) m.fireT = w.burstCd; }
+  } else if (IN.fire && canShoot) {
     myFire(); hudAmmo();
+    if (w.burst && m.ammo[m.w] > 0) m.burstN = w.burst - 1; else if (w.burst) m.fireT = w.burstCd;
     if (!w.auto) IN.fire = false;
   }
   if (!IN.fire) m.dry = false;
@@ -1821,7 +2137,7 @@ function remoteFire(sid, w, yaw, pitch, dist) {
   }
   if (dist < W.range - 1) fxImpact(end[0], end[1], end[2], -f[0], -f[1], -f[2], 2);
   const dx = e.rx - G.me.x, dz = e.rz - G.me.z, d = Math.hypot(dx, dz);
-  AU.shot(WEAPONS[w].sound, d, -Math.sin(angDiff(G.me.yaw, Math.atan2(-dx, -dz))));
+  AU.shot(W.sound, d, -Math.sin(angDiff(G.me.yaw, Math.atan2(-dx, -dz))), W.snd || 1);
 }
 function remoteHit(sid, tid, tlife, dmg, hs, w) {
   const st = teamOf(sid), sp = posOf(sid);
@@ -1973,9 +2289,9 @@ function initBotAI(b) {
   Object.assign(b, { local: true, vx: 0, vy: 0, vz: 0, path: null, pi: 0, tgt: null, reactT: 0, fireT: 0, scanT: 0, strafeT: 0, strafe: 0, burst: 0, burstN: 4, stuck: 0, lastHurt: -9, hurtFrom: null, prot: 0, deadT: 3, lastSeen: null });
   b.w = pickBotWeapon(); b.mag = WEAPONS[b.w].mag; b.reloadT = 0;
 }
-function pickBotWeapon() { // weighted: rifles and SMGs most, snipers least
-  const W = [[0, 30], [3, 22], [4, 14], [5, 12], [6, 12], [1, 10]], tot = W.reduce((s, x) => s + x[1], 0);
-  let r = Math.random() * tot; for (const [id, w] of W) { if ((r -= w) < 0) return id; } return 0;
+function pickBotWeapon() { // weighted by each gun's bw: rifles and SMGs most, snipers least
+  const W = WEAPONS.filter(w => w.slot === 'p' && w.bw > 0), tot = W.reduce((s, w) => s + w.bw, 0);
+  let r = Math.random() * tot; for (const w of W) { if ((r -= w.bw) < 0) return w.id; } return 0;
 }
 function takeOverBots() {
   for (const e of G.ents.values()) if (e.kind === 'b') { const w0 = e.w; initBotAI(e); if (WEAPONS[w0]) e.w = w0; e.mag = WEAPONS[e.w].mag; e.x = e.rx; e.y = Math.max(e.ry, 0); e.z = e.rz; e.yaw = e.ryaw; e.hp = e.hp || 100; e.ap = 50; e.snaps.length = 0; if (!e.alive) e.deadT = 2; }
@@ -2060,7 +2376,7 @@ function botThink(b, dt) {
     };
     if (G.mode === 'play' && G.me.alive && foe(b.team, b.id, G.me.team, G.myId)) consider(G.me, G.me.x, G.me.y, G.me.z, G.me.crouch);
     for (const e of G.ents.values()) if (e !== b && e.alive && foe(b.team, b.id, e.team, e.id)) consider(e, e.rx, e.ry, e.rz, e.crouch);
-    if (best && best !== b.tgt) { b.reactT = rnd(0.32, 0.7) + (bd > 40 ? 0.25 : 0) + (b.w === 1 ? 0.4 : b.w === 6 ? 0.2 : 0); b.burst = 0; }
+    if (best && best !== b.tgt) { b.reactT = rnd(0.32, 0.7) + (bd > 40 ? 0.25 : 0) + (WEAPONS[b.w].scope ? (WEAPONS[b.w].rate > 0.9 ? 0.4 : 0.2) : 0); b.burst = 0; }
     if (b.tgt && !best) { const p = b.tgt === G.me ? [G.me.x, G.me.z] : [b.tgt.rx, b.tgt.rz]; b.lastSeen = [p[0], p[1], G.t]; b.path = null; }
     b.tgt = best;
   }
@@ -2105,7 +2421,8 @@ function botThink(b, dt) {
 function botFire(b, d, T) {
   const w = WEAPONS[b.w];
   b.fireT = w.rate * (w.auto ? rnd(1.05, 1.5) : 1.3);
-  if (w.auto && ++b.burst >= b.burstN) { b.fireT += rnd(0.3, 0.8); b.burst = 0; b.burstN = 3 + Math.floor(Math.random() * 5); }
+  if (w.burst) { b.bb = (b.bb || 0) + 1; if (b.bb >= w.burst) { b.bb = 0; b.fireT = w.burstCd * rnd(1.1, 1.7); } else b.fireT = w.rate; }
+  else if (w.auto && ++b.burst >= b.burstN) { b.fireT += rnd(0.3, 0.8); b.burst = 0; b.burstN = 3 + Math.floor(Math.random() * 5); }
   if (--b.mag <= 0) b.reloadT = w.shell ? w.reload * w.mag * 0.6 : w.reload;
   const tv = T === G.me ? Math.hypot(G.me.vx, G.me.vz) : T.speed;
   const aim = (w.scope ? 0.006 : 0.014) + d * 0.0005 + clamp(tv / 6, 0, 1) * 0.014 + (b.crouch ? 0 : 0.004);
@@ -2123,7 +2440,7 @@ function botFire(b, d, T) {
   }
   b.firedAt = G.t; b.flashT = 0.05;
   const dx = b.x - G.me.x, dz = b.z - G.me.z;
-  AU.shot(w.sound, Math.hypot(dx, dz), -Math.sin(angDiff(G.me.yaw, Math.atan2(-dx, -dz))));
+  AU.shot(w.sound, Math.hypot(dx, dz), -Math.sin(angDiff(G.me.yaw, Math.atan2(-dx, -dz))), w.snd || 1);
   pushEv('F', [b.id, b.w, r3(first.yaw), r3(first.pitch), Math.round(first.t)]);
   for (const [t, h] of hits) {
     const dmg = Math.round(h.dmg);
@@ -2208,6 +2525,7 @@ function explode(n) {
   };
   const m = G.me;
   if (G.mode === 'play' && m.alive && (n.owner === G.myId || foe(n.team, n.owner, m.team, G.myId))) { const dmg = hurt(m.x, m.y, m.z, m.crouch); if (dmg) damageMe(dmg, false, n.owner, 10, cx, cz); }
+  if (n.owner === G.myId) for (const e of G.ents.values()) if (e.alive && foe(m.team, G.myId, e.team, e.id)) { const dmg = hurt(e.rx, e.ry, e.rz, e.crouch); if (dmg) dmgNum(e, dmg, false); }
   if (G.leader) for (const b of G.ents.values()) if (b.local && b.alive && (b.id === n.owner || foe(n.team, n.owner, b.team, b.id))) { const dmg = hurt(b.x, b.y, b.z, b.crouch); if (dmg) botDamage(b, dmg, false, n.owner, 10, cx, cz); }
 }
 function throwNade() {
@@ -2245,7 +2563,7 @@ function stabDamage(e, ax, az) { // from behind (the victim faces away) the knif
 function meleeHit() {
   const m = G.me, r = stabTarget([m.x, eyeY(m), m.z], m.yaw, m.pitch, { id: G.myId, team: m.team }); if (!r) return;
   const e = r.tgt, [dmg, back] = stabDamage(e, m.x, m.z);
-  hudHit(back); AU.stab(); fxImpact(r.end[0], r.end[1], r.end[2], -r.d[0], -r.d[1], -r.d[2], 1);
+  hudHit(back); AU.stab(); fxImpact(r.end[0], r.end[1], r.end[2], -r.d[0], -r.d[1], -r.d[2], 1); dmgNum(e, dmg, back);
   if (e.kind === 'b' && G.leader) botDamage(e, dmg, false, G.myId, 9, m.x, m.z); else pushEv('H', ['.', e.id, e.life, dmg, 0, 9]);
 }
 function botMelee(b, T) {
@@ -2273,6 +2591,7 @@ const ICON = [
   '<svg viewBox="0 0 36 22"><path d="M2 4h32v6H19l-2 2h-3l-1 9H8l2-9H7v4H3z"/></svg>',
   '<svg viewBox="0 0 44 16"><path d="M2 7h12V4h4v3h24l-6 5H18v3h-4v-3H2z"/></svg>',
   '<svg viewBox="0 0 22 22"><circle cx="10" cy="13" r="7"/><path d="M7 3h7v4H7zM14 4h5v2h-5z"/></svg>'];
+for (const id in GUNS) ICON[id] = gunIcon(GUNS[id].parts); // icons drawn from each new gun's parts
 const HS_ICON = '<svg viewBox="0 0 20 20"><circle cx="10" cy="9" r="6" fill="none" stroke="#fff" stroke-width="2.4"/><path d="M10 0v6M10 12v8M0 9h6M14 9h6"/></svg>';
 function el(tag, cls, text) { const e = document.createElement(tag); if (cls) e.className = cls; if (text !== undefined) e.textContent = text; return e; }
 function setNetStatus(on) {
@@ -2308,8 +2627,9 @@ function initLobbyUI() {
     b.addEventListener('click', () => { S[key] = +b.dataset[attr]; saveS(); AU.init(); AU.ui(); document.querySelectorAll(`#${id} button`).forEach(x => x.classList.toggle('on', x === b)); fn && fn(); });
   });
   seg('teamseg', 'team', 't'); seg('chseg', 'ch', 'c', () => publish(true)); seg('qseg', 'q', 'q', applyQuality);
-  const sens = $('sens'), vol = $('vol'), bots = $('bots');
-  sens.value = S.sens; vol.value = S.vol; bots.checked = S.bots;
+  const sens = $('sens'), vol = $('vol'), bots = $('bots'), dn = $('dnset');
+  sens.value = S.sens; vol.value = S.vol; bots.checked = S.bots; dn.checked = S.dn !== false;
+  dn.addEventListener('change', () => { S.dn = dn.checked; saveS(); });
   sens.addEventListener('input', () => { S.sens = +sens.value; saveS(); });
   vol.addEventListener('input', () => { S.vol = +vol.value; AU.setVol(S.vol); saveS(); });
   bots.addEventListener('change', () => { S.bots = bots.checked; saveS(); });
@@ -2324,6 +2644,8 @@ function initLobbyUI() {
   });
   $('wpick').addEventListener('click', openLoadout); $('menuload').addEventListener('click', openLoadout); $('dload').addEventListener('click', openLoadout);
   $('loadok').addEventListener('click', closeLoadout);
+  $('lsP').addEventListener('click', () => { G.ldSlot = 0; G.ldCls = '전체'; G.ldFocus = true; AU.ui(); renderLoadout(); });
+  $('lsS').addEventListener('click', () => { G.ldSlot = 1; G.ldCls = '전체'; G.ldFocus = true; AU.ui(); renderLoadout(); });
   loadoutLabel();
   const cl = $('copylink');
   if (!inClaude() && /^https?:$/.test(location.protocol)) {
@@ -2374,7 +2696,7 @@ function deploy() {
   respawnMe(first); m.swapT = 0.6;
   if (!isTouch) lockPointer();
   publish(true);
-  hudMsg(`${TEAM_NAME[m.team]} 팀으로 출전! 먼저 ${GOAL}킬을 달성하세요`);
+  hudMsg(isFFA() ? `개인전 시작! 먼저 ${GOAL_FFA}킬을 달성하세요` : `${TEAM_NAME[m.team]} 팀으로 출전! 먼저 ${GOAL}킬을 달성하세요`);
 }
 function leaveGame() {
   G.mode = 'lobby'; G.me.alive = false; IN.fire = IN.aim = false;
@@ -2387,26 +2709,78 @@ function leaveGame() {
 }
 // ---------- loadout ----------
 function loadoutLabel() { $('wpickt').textContent = `${WEAPONS[validLoad()[0]].kr} + ${WEAPONS[validLoad()[1]].kr}`; }
-function wstats(w) {
-  const dmg = w.dmg * (w.pellets || 1);
-  return [['피해', clamp(dmg / 130, 0.08, 1)], ['연사', clamp(0.06 / w.rate, 0.05, 1)], ['사거리', clamp(w.range / 300, 0.08, 1)], ['기동', clamp((w.mv - 0.8) / 0.3, 0.1, 1)]];
+const CLASS_ORDER = ['돌격소총', '기관단총', '산탄총', '경기관총', '지정사수소총', '저격총', '권총', '리볼버', '기관권총', '소드오프'];
+const sortW = list => [...list].sort((a, b) => CLASS_ORDER.indexOf(WEAPONS[a].cls) - CLASS_ORDER.indexOf(WEAPONS[b].cls) || a - b);
+// shots to bring down a fresh enemy (100 health + 100 armour, armour soaks 35% of body hits)
+function stkOf(dmg) { let hp = 100, ap = 100, n = 0; while (hp > 0 && n < 99) { const a = Math.min(ap, Math.round(dmg * 0.35)); ap -= a; hp -= dmg - a; n++; } return n; }
+function shotTime(w, n) { // seconds from the first to the n-th shot at the fastest allowed pace
+  if (n <= 1) return 0;
+  if (w.burst) { const b = Math.floor((n - 1) / w.burst), r = (n - 1) % w.burst; return b * ((w.burst - 1) * w.rate + w.burstCd) + r * w.rate; }
+  return (n - 1) * w.rate;
 }
-function renderLoadout() {
-  const L = validLoad();
-  for (const [box, list, key, cur] of [[$('wprim'), PRIMARY, 'prim', L[0]], [$('wsec'), SECONDARY, 'sec', L[1]]]) {
-    box.textContent = '';
-    for (const id of list) {
-      const w = WEAPONS[id], c = el('button', 'wcard' + (id === cur ? ' on' : ''));
-      const ic = el('span'); ic.innerHTML = ICON[id]; c.append(ic.firstChild, el('b', '', w.kr), el('em', '', `${w.cls} · 탄창 ${w.mag}${w.pellets ? ' · 산탄 ' + w.pellets + '발' : ''}`));
-      const st = el('div', 'sts'); c.append(st);
-      for (const [n, v] of wstats(w)) { const r = el('div', 'sbar'), i = el('i'), u = el('u'); u.style.width = Math.round(v * 100) + '%'; i.append(u); r.append(el('span', '', n), i); st.append(r); }
-      c.addEventListener('click', () => { S[key] = id; saveS(); AU.ui(); renderLoadout(); });
-      box.append(c);
+function wnums(w) {
+  const pel = w.pellets || 1, shot = w.dmg * pel, nb = stkOf(shot), nh = Math.ceil(100 / (w.dmg * w.hs * pel)), fall = Math.round(w.dmg * (1 - w.falloff * 0.6));
+  return {
+    dmg: pel > 1 ? `${w.dmg}×${pel}` : String(w.dmg), rpm: Math.round(60 / w.rate), nb,
+    rows: [
+      ['피해량', pel > 1 ? `${w.dmg} × ${pel}` : `${w.dmg}`, pel > 1 ? `한 발 최대 ${shot}` : `머리 ${Math.round(w.dmg * w.hs)}`],
+      ['연사 속도', `${Math.round(60 / w.rate)}`, `RPM · ${w.fm}`],
+      ['처치 발수', `${nb}발`, pel > 1 ? '전탄 명중 기준' : `머리 ${nh}발`],
+      ['처치 시간', `${shotTime(w, nb).toFixed(2)}초`, '몸통 기준'],
+      ['탄창', `${w.mag}발`, w.shell ? '한 발씩 장전' : ''],
+      ['재장전', `${w.reload.toFixed(w.shell ? 2 : 1)}초`, w.shell ? '한 발당' : ''],
+      ['유효 사거리', `${Math.round(w.falloff ? w.range * 0.25 : w.range)}m`, w.falloff ? `최소 피해 ${fall}${pel > 1 ? '/알' : ''}` : '거리 감소 없음'],
+      ['최대 사거리', `${w.range}m`, ''],
+      ['반동', `${(w.kick * 57.3).toFixed(1)}°`, '한 발마다 위로'],
+      ['탄 퍼짐', `${(w.spread * 57.3).toFixed(1)}°`, `정조준 ${(w.adsSpread * 57.3).toFixed(2)}°`],
+      ['이동 속도', `${Math.round(w.mv * 100)}%`, ''],
+      ['정조준', `${w.ads.toFixed(2)}초`, `${(75 / w.fov).toFixed(1)}배 확대`],
+    ],
+  };
+}
+function renderLoadout(full = true) { // full: rebuild the chips and the list; otherwise only the picks change
+  const L = validLoad(), slot = G.ldSlot || 0, list = sortW(slot ? SECONDARY : PRIMARY), cur = L[slot], box = $('llist');
+  $('lsPn').textContent = WEAPONS[L[0]].kr; $('lsSn').textContent = WEAPONS[L[1]].kr;
+  $('lsP').classList.toggle('on', !slot); $('lsS').classList.toggle('on', !!slot);
+  if (full) {
+    const classes = ['전체', ...new Set(list.map(id => WEAPONS[id].cls))];
+    if (!classes.includes(G.ldCls)) G.ldCls = '전체';
+    const ch = $('lchips'); ch.textContent = '';
+    for (const c of classes) {
+      const b = el('button', 'lchip' + (c === G.ldCls ? ' on' : ''), c === '전체' ? `전체 ${list.length}` : c);
+      b.addEventListener('click', () => { G.ldCls = c; AU.ui(); renderLoadout(); $('llist').scrollTop = 0; }); ch.append(b);
     }
-  }
+    const keep = box.scrollTop; box.textContent = '';
+    const hd = el('div', 'lrow lhd'); hd.append(el('span'), el('span', '', '무기'), el('span', 'n', '피해'), el('span', 'n', '연사'), el('span', 'n hk', '처치'), el('span', 'n', '탄창')); box.append(hd);
+    list.filter(id => G.ldCls === '전체' || WEAPONS[id].cls === G.ldCls).forEach((id, i) => {
+      const w = WEAPONS[id], n = wnums(w), r = el('button', 'lrow' + (id === cur ? ' on' : '')); r.dataset.id = id;
+      r.style.animationDelay = `${Math.min(i, 14) * 0.025}s`;
+      const ic = el('span', 'lic'); ic.innerHTML = ICON[id];
+      const nm = el('span', 'lnm'); nm.append(el('b', '', w.kr), el('small', '', `${w.cls} · ${w.fm}`));
+      r.append(ic, nm, el('span', 'n', n.dmg), el('span', 'n', String(n.rpm)), el('span', 'n hk', `${n.nb}발`), el('span', 'n', String(w.mag)));
+      r.addEventListener('click', () => { S[(G.ldSlot || 0) ? 'sec' : 'prim'] = id; saveS(); AU.ui(); renderLoadout(false); });
+      r.addEventListener('mouseenter', () => { if (!isTouch) renderWDetail(id); });
+      box.append(r);
+    });
+    box.scrollTop = keep;
+    if (G.ldFocus) { G.ldFocus = false; requestAnimationFrame(focusLoadoutRow); }
+  } else box.querySelectorAll('.lrow[data-id]').forEach(r => r.classList.toggle('on', +r.dataset.id === cur));
+  box.onmouseleave = () => renderWDetail(validLoad()[G.ldSlot || 0]);
+  renderWDetail(cur);
+}
+function focusLoadoutRow() { const box = $('llist'), on = box.querySelector('.lrow.on'); if (on) box.scrollTop = Math.max(0, on.offsetTop - (box.clientHeight - on.offsetHeight) / 2); }
+function renderWDetail(id) {
+  const box = $('ldet'); if (box.dataset.id === String(id)) return; box.dataset.id = id;
+  const w = WEAPONS[id], n = wnums(w), d = el('div', 'ldin'), top = el('div', 'ldtop'), ic = el('span', 'lic'); ic.innerHTML = ICON[id];
+  const tt = el('div'); tt.append(el('h3', '', w.kr), el('p', '', `${w.cls} · ${w.fm} · ${w.name}`));
+  top.append(ic, tt); d.append(top, el('p', 'ds', w.desc || ''));
+  const g = el('div', 'lst');
+  for (const [k, v, sub] of n.rows) { const r = el('div'), b = el('b', '', v); if (sub) b.append(el('small', '', sub)); r.append(el('span', '', k), b); g.append(r); }
+  d.append(g, el('p', 'lnote', '처치 발수와 처치 시간은 가까이에서 체력 100, 방어구 100인 적의 몸통을 맞혔을 때 기준이에요.'));
+  box.textContent = ''; box.append(d);
 }
 function openLoadout() {
-  G.loadoutOpen = true; renderLoadout(); show('menu', false); show('lock', false); show('loadout', true); IN.fire = false;
+  G.loadoutOpen = true; G.ldFocus = true; renderLoadout(); show('menu', false); show('lock', false); show('loadout', true); IN.fire = false;
   if (document.pointerLockElement) document.exitPointerLock();
 }
 function closeLoadout() {
@@ -2570,7 +2944,7 @@ function hudUpdate(dt) {
     G.hudT = 0.1;
     // enemy name under crosshair + radar spotting
     const ey = eyeY(m), r = m.alive ? traceShot([m.x, ey, m.z], m.yaw, m.pitch, 0, 110, { id: G.myId, team: m.team }) : null;
-    const an = $('aimname'); if (r && r.tgt) { an.textContent = r.tgt.name; an.className = 'show ' + (r.tgt.team ? 'cb' : 'cr'); } else an.classList.remove('show');
+    const an = $('aimname'); if (r && r.tgt) { an.textContent = r.tgt.name; an.className = 'show ' + (isFFA() ? 'cr' : r.tgt.team ? 'cb' : 'cr'); } else an.classList.remove('show');
     for (const e of G.ents.values()) {
       if (!e.alive || e.team === m.team) continue;
       const dx = e.rx - m.x, dz = e.rz - m.z, d = Math.hypot(dx, dz);
@@ -2581,6 +2955,35 @@ function hudUpdate(dt) {
     $('net').textContent = G.online ? '● 온라인' + (myPing() ? ` · ${myPing()}ms` : '') : '○ 연습';
   }
   drawRadar();
+}
+
+// ---------- damage numbers over what you hit (quick hits on the same target add up) ----------
+const DN = [];
+function dmgNum(e, dmg, hs) {
+  if (S.dn === false || !(dmg > 0) || G.mode !== 'play') return;
+  let d = DN.find(d => d.e === e && G.t - d.t < 0.5);
+  if (d) { d.v += dmg; d.hs = d.hs || hs; d.t = G.t; d.age = Math.min(d.age, 0.15); }
+  else {
+    if (DN.length >= 16) { DN[0].el.remove(); DN.shift(); }
+    const o = el('div', 'dn'), sp = el('span'); o.append(sp); $('dnums').append(o);
+    d = { e, v: dmg, hs, t: G.t, age: 0, el: o, sp, ox: rnd(-16, 16), x: e.rx, y: e.ry, z: e.rz }; DN.push(d);
+  }
+  d.sp.textContent = Math.round(d.v); d.el.classList.toggle('hs', !!d.hs);
+  d.sp.style.animation = 'none'; void d.sp.offsetWidth; d.sp.style.animation = '';
+}
+function updateDmgNums(dt) {
+  if (!DN.length) return;
+  const v = updateDmgNums.v || (updateDmgNums.v = new THREE.Vector3()), W = innerWidth, H = innerHeight;
+  R.cam.updateMatrixWorld();
+  for (let i = DN.length - 1; i >= 0; i--) {
+    const d = DN[i]; d.age += dt;
+    if (d.age > 1 || G.mode !== 'play') { d.el.remove(); DN.splice(i, 1); continue; }
+    if (d.e.alive) { d.x = d.e.rx; d.y = d.e.ry; d.z = d.e.rz; }
+    v.set(d.x, d.y + 2.05 + d.age * 0.55, d.z).project(R.cam);
+    if (v.z > 1) { d.el.style.opacity = 0; continue; }
+    d.el.style.transform = `translate(${((v.x + 1) / 2 * W + d.ox).toFixed(1)}px,${((1 - v.y) / 2 * H).toFixed(1)}px)`;
+    d.el.style.opacity = d.age < 0.7 ? 1 : (1 - (d.age - 0.7) / 0.3).toFixed(2);
+  }
 }
 // ---- main.js
 // ===== main: boot + loop =====
@@ -2632,10 +3035,15 @@ function updateCamera(dt) {
   VM.root.visible = m.alive && !(w.scope && ads > 0.85);
   VM.flashT = (VM.flashT || 0) - dt;
   VM.flash.visible = VM.flashT > 0 && !(w.scope && ads > 0.85);
-  if (VM.flash.visible) { VM.flash.position.copy(VM.muzzle[m.w]).applyMatrix4(g.matrix); VM.flash.scale.setScalar(m.w === 1 ? 0.3 : 0.2); VM.flash.material.rotation = Math.random() * 6; }
+  if (VM.flash.visible) { VM.flash.position.copy(VM.muzzle[m.w]).applyMatrix4(g.matrix); VM.flash.scale.setScalar(w.flash || 0.2); VM.flash.material.rotation = Math.random() * 6; }
   VM.light.intensity = Math.max(0, VM.light.intensity - dt * 120);
   const pmp = VM.pump[m.w]; VM.pumpT = Math.max(0, (VM.pumpT || 0) - dt);
-  if (pmp) { const pr = VM.pumpT > 0 ? 1 - VM.pumpT / w.rate : 1; pmp.position.z = -0.3 + (pr > 0.15 && pr < 0.65 ? Math.sin((pr - 0.15) / 0.5 * Math.PI) * 0.08 : 0); }
+  if (pmp) {
+    const pr = VM.pumpT > 0 ? 1 - VM.pumpT / w.rate : 1, s = pr > 0.15 && pr < 0.65 ? Math.sin((pr - 0.15) / 0.5 * Math.PI) : 0, b = pmp.userData.base;
+    if (w.cyc === 'lever') pmp.rotation.x = s * 0.8;
+    else if (w.cyc === 'bolt') pmp.position.set(b.x, b.y + s * 0.012, b.z + s * 0.07);
+    else pmp.position.z = b.z + s * 0.08;
+  }
 }
 function step(dt) {
   G.t += dt;
@@ -2649,7 +3057,7 @@ function step(dt) {
   }
   publish(false);
   updateFX(dt); updateNades(dt); updateBoomFX(dt);
-  updateCamera(dt);
+  updateCamera(dt); updateDmgNums(dt);
   updateParticles(dt, R.cam.position.x, R.cam.position.y, R.cam.position.z, G.t);
   const cx = G.mode === 'play' ? G.me.x : 0, cz = G.mode === 'play' ? G.me.z : 0, so = R.sunOff;
   R.sun.position.set(cx + so[0], so[1], cz + so[2]); R.sun.target.position.set(cx, 0, cz);
